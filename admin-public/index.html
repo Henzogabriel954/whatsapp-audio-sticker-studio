@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin — Audio Sticker Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=1">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">Audio Sticker Admin</span>
+          <span class="brand-subtitle">Painel isolado · QR WhatsApp, contas e cota diária</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="waStatusBadge" class="status-pill" data-phase="connecting">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="waStatusText">Carregando...</span>
+        </div>
+        <button id="refreshBtn" type="button" class="secondary-btn">Atualizar</button>
+        <button id="adminLogoutBtn" type="button" class="danger-btn hidden">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="adminMain" class="admin-layout hidden">
+    <section class="summary-grid" aria-label="Resumo geral">
+      <article class="kpi-card">
+        <span class="kpi-label">Contas cadastradas</span>
+        <strong id="kpiTotalAccounts" class="kpi-value">0</strong>
+        <span id="kpiAccountSplit" class="kpi-sub">0 ativas · 0 bloqueadas</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Aguardando WhatsApp</span>
+        <strong id="kpiPending" class="kpi-value">0</strong>
+        <span class="kpi-sub">Enquetes sem resposta</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Figurinhas hoje</span>
+        <strong id="kpiSentToday" class="kpi-value">0</strong>
+        <span id="kpiLimitInfo" class="kpi-sub">Padrão: 2 / dia</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Total histórico</span>
+        <strong id="kpiTotalSent" class="kpi-value">0</strong>
+        <span id="kpiFfmpegState" class="kpi-sub">FFmpeg pronto</span>
+      </article>
+    </section>
+
+    <section class="panel wa-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Sessão do WhatsApp (Bot remetente)</h2>
+          <p id="waDetailText">Verificando estado da conexão...</p>
+        </div>
+        <div class="btn-row">
+          <button id="reconnectBtn" type="button" class="secondary-btn">Gerar novo QR / Reconectar</button>
+          <button id="logoutWaBtn" type="button" class="danger-btn hidden">Desconectar aparelho</button>
+        </div>
+      </div>
+      <div id="qrBox" class="qr-box hidden"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Contas de usuários</h2>
+          <p>Cada conta gera figurinhas exclusivamente para o próprio número verificado no WhatsApp.</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Usuário</th>
+              <th>WhatsApp verificado</th>
+              <th>Uso hoje</th>
+              <th>Total</th>
+              <th>Status</th>
+              <th>Limite / dia</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="accountsBody">
+            <tr><td colspan="7" class="empty-cell">Nenhuma conta verificada ainda.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid-two">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Verificações pendentes</h2>
+            <p>Solicitações aguardando "Sim, sou eu" / "Não fui eu" no WhatsApp.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Número</th>
+                <th>Estado</th>
+                <th>Expira</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody id="pendingBody">
+              <tr><td colspan="5" class="empty-cell">Nenhuma verificação pendente.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Atividade recente</h2>
+            <p>Últimos cadastros, recusas, envios e ações administrativas.</p>
+          </div>
+        </div>
+        <ul id="auditList" class="audit-list">
+          <li class="empty-cell">Nenhum evento registrado ainda.</li>
+        </ul>
+      </section>
+    </section>
+
+    <div id="adminToast" class="toast hidden" role="status" aria-live="polite"></div>
+  </main>
+
+  <div id="pinOverlay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <div class="modal-backdrop"></div>
+    <form id="pinForm" class="modal-card">
+      <h2 id="pinTitle">Acesso Administrativo</h2>
+      <p class="modal-desc">Informe o PIN configurado para gerenciar a sessão WhatsApp, contas e limites.</p>
+      <input id="pinInput" type="password" autocomplete="current-password" placeholder="PIN administrativo" required>
+      <p id="pinError" class="pin-error hidden"></p>
+      <button type="submit" class="primary-btn">Entrar no painel</button>
+    </form>
+  </div>
+
+  <script type="module" src="/app.js?v=1"></script>
+</body>
+</html>

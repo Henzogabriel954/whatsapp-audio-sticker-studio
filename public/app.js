@@ -23,19 +23,30 @@ const state = {
     minDurationSec: 0.5,
     maxDurationSec: 10,
     defaultDurationSec: 5,
-    maxUploadMb: 25
+    maxUploadMb: 25,
+    defaultDailyLimit: 2
   },
   whatsapp: {
     phase: 'connecting',
     connected: false
   },
-  qrModalOpen: false
+  account: null,
+  authTab: 'login',
+  pendingReg: null
 };
 
+const PENDING_STORAGE_KEY = 'audio_sticker_pending_reg';
+
 const el = {
-  openQrBtn: document.getElementById('openQrBtn'),
+  waStatusBadge: document.getElementById('waStatusBadge'),
   statusText: document.getElementById('statusText'),
+  quotaPill: document.getElementById('quotaPill'),
+  openAuthBtn: document.getElementById('openAuthBtn'),
+  accountPill: document.getElementById('accountPill'),
+  accountLabel: document.getElementById('accountLabel'),
+  logoutAccountBtn: document.getElementById('logoutAccountBtn'),
   maxUploadLabel: document.getElementById('maxUploadLabel'),
+  defaultLimitLabel: document.getElementById('defaultLimitLabel'),
   visualDropzone: document.getElementById('visualDropzone'),
   visualInput: document.getElementById('visualInput'),
   visualEmpty: document.getElementById('visualEmpty'),
@@ -80,23 +91,43 @@ const el = {
   muteBtn: document.getElementById('muteBtn'),
   loopProgress: document.getElementById('loopProgress'),
   loopClock: document.getElementById('loopClock'),
-  phoneInput: document.getElementById('phoneInput'),
-  normalizedBadge: document.getElementById('normalizedBadge'),
+  authGateCard: document.getElementById('authGateCard'),
+  openAuthInlineBtn: document.getElementById('openAuthInlineBtn'),
+  destinationCard: document.getElementById('destinationCard'),
+  lockedDestPhone: document.getElementById('lockedDestPhone'),
+  lockedDestName: document.getElementById('lockedDestName'),
+  destQuotaBadge: document.getElementById('destQuotaBadge'),
   sendBtn: document.getElementById('sendBtn'),
   feedbackBox: document.getElementById('feedbackBox'),
-  qrModal: document.getElementById('qrModal'),
-  qrBackdrop: document.getElementById('qrBackdrop'),
-  closeQrBtn: document.getElementById('closeQrBtn'),
-  qrModalBody: document.getElementById('qrModalBody'),
-  reconnectBtn: document.getElementById('reconnectBtn'),
-  logoutWaBtn: document.getElementById('logoutWaBtn'),
-  pinOverlay: document.getElementById('pinOverlay'),
-  pinForm: document.getElementById('pinForm'),
-  pinInput: document.getElementById('pinInput'),
-  pinError: document.getElementById('pinError')
+  authModal: document.getElementById('authModal'),
+  authBackdrop: document.getElementById('authBackdrop'),
+  closeAuthBtn: document.getElementById('closeAuthBtn'),
+  authTabs: document.getElementById('authTabs'),
+  tabLoginBtn: document.getElementById('tabLoginBtn'),
+  tabRegisterBtn: document.getElementById('tabRegisterBtn'),
+  loginForm: document.getElementById('loginForm'),
+  loginPhoneInput: document.getElementById('loginPhoneInput'),
+  loginPasswordInput: document.getElementById('loginPasswordInput'),
+  loginError: document.getElementById('loginError'),
+  loginSubmitBtn: document.getElementById('loginSubmitBtn'),
+  registerForm: document.getElementById('registerForm'),
+  regNameInput: document.getElementById('regNameInput'),
+  regPhoneInput: document.getElementById('regPhoneInput'),
+  regNormalizedBadge: document.getElementById('regNormalizedBadge'),
+  regPasswordInput: document.getElementById('regPasswordInput'),
+  regError: document.getElementById('regError'),
+  regSubmitBtn: document.getElementById('regSubmitBtn'),
+  pendingBox: document.getElementById('pendingBox'),
+  pendingPhoneText: document.getElementById('pendingPhoneText'),
+  pendingStatusTitle: document.getElementById('pendingStatusTitle'),
+  pendingStatusDesc: document.getElementById('pendingStatusDesc'),
+  pendingCountdown: document.getElementById('pendingCountdown'),
+  pendingError: document.getElementById('pendingError'),
+  cancelPendingBtn: document.getElementById('cancelPendingBtn')
 };
 
 let statusPollTimer = null;
+let pendingPollTimer = null;
 let lastLoopStartPerf = 0;
 
 function formatBytes(bytes) {
@@ -129,18 +160,18 @@ function normalizePhonePreview(raw) {
 }
 
 function updatePhoneBadge() {
-  const digits = normalizePhonePreview(el.phoneInput.value);
+  const digits = normalizePhonePreview(el.regPhoneInput.value);
   if (!digits) {
-    el.normalizedBadge.textContent = '55 + DDD + número';
-    el.normalizedBadge.classList.remove('valid');
+    el.regNormalizedBadge.textContent = '55 + DDD + número';
+    el.regNormalizedBadge.classList.remove('valid');
     return;
   }
   const valid =
     digits.length >= 10 &&
     digits.length <= 15 &&
     (!digits.startsWith('55') || digits.length === 12 || digits.length === 13);
-  el.normalizedBadge.textContent = digits;
-  el.normalizedBadge.classList.toggle('valid', valid);
+  el.regNormalizedBadge.textContent = digits;
+  el.regNormalizedBadge.classList.toggle('valid', valid);
 }
 
 function stopLoopPlayback() {
@@ -352,6 +383,8 @@ function handleVisualSelected(file) {
   stopLoopPlayback();
   state.visualFile = file;
   state.visualUrl = URL.createObjectURL(file);
+  state.mediaNaturalWidth = 0;
+  state.mediaNaturalHeight = 0;
   const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(file.name);
   state.visualKind = isVideo ? 'video' : 'image';
 
@@ -369,10 +402,15 @@ function handleVisualSelected(file) {
     el.previewImage.removeAttribute('src');
     el.previewVideo.classList.remove('hidden');
     el.previewVideo.src = state.visualUrl;
-    el.previewVideo.onloadedmetadata = () => {
-      state.mediaNaturalWidth = el.previewVideo.videoWidth || 0;
-      state.mediaNaturalHeight = el.previewVideo.videoHeight || 0;
+    const syncVideoDimensions = () => {
+      state.mediaNaturalWidth = el.previewVideo.videoWidth || state.mediaNaturalWidth || 0;
+      state.mediaNaturalHeight = el.previewVideo.videoHeight || state.mediaNaturalHeight || 0;
       updateCropControlsVisibility();
+      applyCropPosition();
+    };
+    el.previewVideo.onloadeddata = syncVideoDimensions;
+    el.previewVideo.onloadedmetadata = () => {
+      syncVideoDimensions();
       const total = Number.isFinite(el.previewVideo.duration) ? el.previewVideo.duration : 10;
       state.visualDuration = total;
       const maxStart = Math.max(0, Number((total - 0.5).toFixed(1)));
@@ -461,20 +499,50 @@ function setupDropzone(dropzoneEl, inputEl, onFile) {
 }
 
 function updateStatusPill(status) {
-  state.whatsapp = status;
-  el.openQrBtn.dataset.phase = status.phase || 'connecting';
+  state.whatsapp = status || { phase: 'connecting', connected: false };
+  el.waStatusBadge.dataset.phase = state.whatsapp.phase || 'connecting';
 
-  if (status.connected) {
-    const label = status.me?.name || status.me?.id?.split(':')[0] || 'Conectado';
-    el.statusText.textContent = `WhatsApp conectado (${label})`;
-  } else if (status.phase === 'qr') {
-    el.statusText.textContent = 'Escanear QR Code';
-  } else if (status.phase === 'qr_expired') {
-    el.statusText.textContent = 'QR expirado — renovar';
-  } else if (status.phase === 'replaced') {
-    el.statusText.textContent = 'Sessão substituída (440)';
+  if (state.whatsapp.connected) {
+    el.statusText.textContent = 'Bot WhatsApp ativo';
+  } else if (state.whatsapp.phase === 'qr' || state.whatsapp.phase === 'qr_expired') {
+    el.statusText.textContent = 'Bot offline (admin precisa ler QR)';
   } else {
     el.statusText.textContent = 'Conectando WhatsApp...';
+  }
+}
+
+function updateAccountUI(account) {
+  state.account = account || null;
+  const loggedIn = Boolean(state.account);
+
+  el.openAuthBtn.classList.toggle('hidden', loggedIn);
+  el.accountPill.classList.toggle('hidden', !loggedIn);
+  el.quotaPill.classList.toggle('hidden', !loggedIn);
+  el.authGateCard.classList.toggle('hidden', loggedIn);
+  el.destinationCard.classList.toggle('hidden', !loggedIn);
+
+  if (!loggedIn) {
+    el.sendBtn.textContent = 'Gerar e Enviar';
+    el.sendBtn.disabled = false;
+    return;
+  }
+
+  const { used, limit, remaining } = state.account.quota;
+  el.accountLabel.textContent = `${state.account.name} · ${state.account.formattedPhone}`;
+  el.quotaPill.textContent = `Hoje: ${used} / ${limit}`;
+  el.quotaPill.classList.toggle('exhausted', remaining <= 0);
+
+  el.lockedDestPhone.textContent = state.account.formattedPhone;
+  el.lockedDestName.textContent = `${state.account.name} · figurinhas enviadas somente para este número`;
+  el.destQuotaBadge.textContent = `${used} / ${limit} hoje`;
+  el.destQuotaBadge.classList.toggle('exhausted', remaining <= 0);
+
+  if (remaining <= 0) {
+    el.sendBtn.textContent = `Limite diário atingido (${used}/${limit})`;
+    el.sendBtn.disabled = true;
+  } else {
+    el.sendBtn.textContent = `Gerar e Enviar (${remaining} restante${remaining === 1 ? '' : 's'})`;
+    el.sendBtn.disabled = false;
   }
 }
 
@@ -490,93 +558,196 @@ async function fetchJson(url, options = {}) {
   return data;
 }
 
-async function refreshStatusAndQr() {
+async function loadPublicConfig() {
   try {
-    const status = await fetchJson('/api/status');
-    updateStatusPill(status);
-    if (status.limits) {
-      state.limits = status.limits;
-      el.durationRange.min = String(status.limits.minDurationSec);
-      el.durationRange.max = String(status.limits.maxDurationSec);
-      el.maxUploadLabel.textContent = String(status.limits.maxUploadMb);
+    const cfg = await fetchJson('/api/config');
+    state.limits = {
+      minDurationSec: cfg.minDurationSec,
+      maxDurationSec: cfg.maxDurationSec,
+      defaultDurationSec: cfg.defaultDurationSec,
+      maxUploadMb: cfg.maxUploadMb,
+      defaultDailyLimit: cfg.defaultDailyLimit
+    };
+    el.durationRange.min = String(cfg.minDurationSec);
+    el.durationRange.max = String(cfg.maxDurationSec);
+    el.maxUploadLabel.textContent = String(cfg.maxUploadMb);
+    el.defaultLimitLabel.textContent = String(cfg.defaultDailyLimit);
+  } catch {
+    // keep defaults
+  }
+}
+
+async function refreshSessionAndStatus() {
+  try {
+    const me = await fetchJson('/api/auth/me');
+    updateStatusPill(me.whatsapp);
+    updateAccountUI(me.authenticated ? me.account : null);
+  } catch {
+    // ignore transient poll error
+  }
+}
+
+function setAuthTab(tab) {
+  state.authTab = tab;
+  el.tabLoginBtn.classList.toggle('active', tab === 'login');
+  el.tabRegisterBtn.classList.toggle('active', tab === 'register');
+  el.loginForm.classList.toggle('hidden', tab !== 'login');
+  el.registerForm.classList.toggle('hidden', tab !== 'register');
+  el.pendingBox.classList.add('hidden');
+  el.authTabs.classList.remove('hidden');
+  el.loginError.classList.add('hidden');
+  el.regError.classList.add('hidden');
+}
+
+function showPendingView(pending) {
+  el.authTabs.classList.add('hidden');
+  el.loginForm.classList.add('hidden');
+  el.registerForm.classList.add('hidden');
+  el.pendingBox.classList.remove('hidden');
+  el.pendingPhoneText.textContent = pending.formattedPhone || '';
+  el.pendingError.classList.add('hidden');
+}
+
+function savePendingToStorage(pendingData) {
+  state.pendingReg = pendingData;
+  try {
+    if (pendingData) {
+      sessionStorage.setItem(PENDING_STORAGE_KEY, JSON.stringify(pendingData));
+    } else {
+      sessionStorage.removeItem(PENDING_STORAGE_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function stopPendingPolling() {
+  if (pendingPollTimer) {
+    clearInterval(pendingPollTimer);
+    pendingPollTimer = null;
+  }
+}
+
+function formatRemainingTime(ms) {
+  const totalSec = Math.max(0, Math.ceil(ms / 1000));
+  const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const secs = String(totalSec % 60).padStart(2, '0');
+  return `${mins}:${secs}`;
+}
+
+async function pollPendingOnce() {
+  if (!state.pendingReg) {
+    stopPendingPolling();
+    return;
+  }
+
+  const { pendingId, claimToken, expiresAt } = state.pendingReg;
+  el.pendingCountdown.textContent = `Tempo restante: ${formatRemainingTime((expiresAt || Date.now()) - Date.now())}`;
+
+  try {
+    const res = await fetchJson(
+      `/api/accounts/register-status/${encodeURIComponent(pendingId)}?token=${encodeURIComponent(claimToken)}`
+    );
+    const pending = res.pending;
+    if (pending.expiresAt) {
+      state.pendingReg.expiresAt = pending.expiresAt;
     }
 
-    if (state.qrModalOpen) {
-      const qr = await fetchJson('/api/qr?format=json');
-      renderQrModalContent(qr);
+    if (pending.status === 'verified') {
+      stopPendingPolling();
+      el.pendingStatusTitle.textContent = 'WhatsApp confirmado!';
+      el.pendingStatusDesc.textContent = 'Entrando na sua conta verificada...';
+      const claimed = await fetchJson('/api/accounts/register-claim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pendingId, claimToken })
+      });
+      savePendingToStorage(null);
+      updateAccountUI(claimed.account);
+      closeAuthModal();
+      setFeedback(
+        'ok',
+        `Conta de ${claimed.account.name} confirmada! Agora você pode gerar até ${claimed.account.effectiveDailyLimit} figurinhas por dia.`
+      );
+      return;
     }
+
+    if (pending.status === 'rejected') {
+      stopPendingPolling();
+      el.pendingStatusTitle.textContent = 'Confirmação recusada no WhatsApp';
+      el.pendingStatusDesc.textContent =
+        'O dono do número selecionou "Não fui eu". Nenhuma conta foi criada.';
+      el.pendingError.textContent = 'Este número ficou protegido contra novos cadastros por 30 minutos.';
+      el.pendingError.classList.remove('hidden');
+      savePendingToStorage(null);
+      return;
+    }
+
+    if (pending.status === 'expired') {
+      stopPendingPolling();
+      el.pendingStatusTitle.textContent = 'Tempo expirado';
+      el.pendingStatusDesc.textContent = 'A confirmação não foi respondida a tempo.';
+      el.pendingError.textContent = 'Volte e envie uma nova confirmação quando estiver com o celular em mãos.';
+      el.pendingError.classList.remove('hidden');
+      savePendingToStorage(null);
+      return;
+    }
+
+    el.pendingStatusTitle.textContent = 'Aguardando resposta no WhatsApp...';
+    el.pendingStatusDesc.textContent =
+      'Abra a conversa com o bot e toque em "Sim, sou eu" na enquete (ou responda SIM).';
   } catch (err) {
-    if (err.status === 401) {
-      showPinOverlay();
+    if (err.status === 404 || err.status === 403) {
+      stopPendingPolling();
+      savePendingToStorage(null);
+      setAuthTab('register');
+    } else {
+      el.pendingError.textContent = err.message;
+      el.pendingError.classList.remove('hidden');
     }
   }
 }
 
-function renderQrModalContent(qr) {
-  el.logoutWaBtn.classList.toggle('hidden', !qr.connected);
+function startPendingPolling(pendingData) {
+  savePendingToStorage(pendingData);
+  showPendingView(pendingData);
+  stopPendingPolling();
+  pollPendingOnce();
+  pendingPollTimer = setInterval(pollPendingOnce, 2000);
+}
 
-  if (qr.connected) {
-    el.qrModalBody.innerHTML = '';
-    const p = document.createElement('p');
-    p.className = 'modal-desc';
-    p.textContent = `Conectado como ${qr.me?.name || qr.me?.id || 'aparelho vinculado'}. Você já pode gerar e enviar figurinhas com áudio.`;
-    el.qrModalBody.appendChild(p);
-    return;
+function openAuthModal(tab = 'login') {
+  el.authModal.classList.remove('hidden');
+  if (state.pendingReg) {
+    startPendingPolling(state.pendingReg);
+  } else {
+    setAuthTab(tab);
   }
-
-  if (qr.qrDataUrl) {
-    el.qrModalBody.innerHTML = '';
-    const p = document.createElement('p');
-    p.className = 'modal-desc';
-    p.textContent = 'No WhatsApp do celular, vá em Aparelhos conectados > Conectar aparelho e aponte a câmera:';
-    const box = document.createElement('div');
-    box.className = 'qr-preview';
-    const img = document.createElement('img');
-    img.src = qr.qrDataUrl;
-    img.alt = 'QR Code do WhatsApp';
-    box.appendChild(img);
-    el.qrModalBody.append(p, box);
-    return;
-  }
-
-  el.qrModalBody.innerHTML = '';
-  const p = document.createElement('p');
-  p.className = 'modal-desc';
-  p.textContent =
-    qr.phase === 'qr_expired'
-      ? 'O QR Code expirou. Clique em "Gerar novo QR" abaixo.'
-      : `Aguardando geração do QR Code (estado: ${qr.phase})...`;
-  el.qrModalBody.appendChild(p);
 }
 
-function openQrModal() {
-  state.qrModalOpen = true;
-  el.qrModal.classList.remove('hidden');
-  refreshStatusAndQr();
-}
-
-function closeQrModal() {
-  state.qrModalOpen = false;
-  el.qrModal.classList.add('hidden');
-}
-
-function showPinOverlay() {
-  el.pinOverlay.classList.remove('hidden');
-  el.pinInput.focus();
-}
-
-function hidePinOverlay() {
-  el.pinOverlay.classList.add('hidden');
-  el.pinError.classList.add('hidden');
+function closeAuthModal() {
+  el.authModal.classList.add('hidden');
 }
 
 function startPolling() {
   if (statusPollTimer) clearInterval(statusPollTimer);
-  refreshStatusAndQr();
-  statusPollTimer = setInterval(refreshStatusAndQr, 3500);
+  refreshSessionAndStatus();
+  statusPollTimer = setInterval(refreshSessionAndStatus, 5000);
 }
 
 async function handleSend() {
+  if (!state.account) {
+    openAuthModal('login');
+    setFeedback('info', 'Entre ou crie uma conta verificada no WhatsApp antes de gerar a figurinha.');
+    return;
+  }
+  if (state.account.quota.remaining <= 0) {
+    setFeedback(
+      'err',
+      `Você já usou ${state.account.quota.used}/${state.account.quota.limit} figurinhas hoje. Volte amanhã após a meia-noite.`
+    );
+    return;
+  }
   if (!state.visualFile) {
     setFeedback('err', 'Envie primeiro um vídeo, GIF ou imagem.');
     return;
@@ -585,19 +756,12 @@ async function handleSend() {
     setFeedback('err', 'Selecione o arquivo de áudio (MP3, WAV ou OGG) para combinar com a mídia.');
     return;
   }
-  const normalized = normalizePhonePreview(el.phoneInput.value);
-  if (!normalized || normalized.length < 10) {
-    setFeedback('err', 'Informe um número de WhatsApp válido com DDD (ex: 43999999999).');
-    el.phoneInput.focus();
-    return;
-  }
 
   const formData = new FormData();
   formData.append('visual', state.visualFile);
   if (state.audioSource === 'upload' && state.audioFile) {
     formData.append('audio', state.audioFile);
   }
-  formData.append('phone', el.phoneInput.value.trim());
   formData.append('audioSource', state.audioSource);
   formData.append('startTime', String(state.startTime));
   formData.append('duration', String(state.duration));
@@ -620,18 +784,30 @@ async function handleSend() {
     const m = res.metrics;
     const kb = (m.webpBytes / 1024).toFixed(1);
     const oggKb = (m.oggBytes / 1024).toFixed(1);
+    if (res.account) {
+      updateAccountUI(res.account);
+    } else {
+      refreshSessionAndStatus();
+    }
     setFeedback(
       'ok',
       `Audio Sticker enviado para ${res.recipientPhone}! (${kb} KB WebP @ ${m.fps} fps q=${m.quality} · ${oggKb} KB OGG · ${m.durationMs} ms). Confira no app mobile.`
     );
   } catch (err) {
     if (err.status === 401) {
-      showPinOverlay();
+      updateAccountUI(null);
+      openAuthModal('login');
+    } else {
+      refreshSessionAndStatus();
     }
     setFeedback('err', err.message || 'Erro ao gerar ou enviar a figurinha.');
   } finally {
-    el.sendBtn.disabled = false;
-    el.sendBtn.textContent = 'Gerar e Enviar';
+    el.sendBtn.disabled = Boolean(state.account && state.account.quota.remaining <= 0);
+    if (!state.account || state.account.quota.remaining > 0) {
+      el.sendBtn.textContent = state.account
+        ? `Gerar e Enviar (${state.account.quota.remaining} restante${state.account.quota.remaining === 1 ? '' : 's'})`
+        : 'Gerar e Enviar';
+    }
   }
 }
 
@@ -681,8 +857,10 @@ function bindEvents() {
     if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
 
     const rect = el.stickerFrame.getBoundingClientRect();
-    const natW = state.mediaNaturalWidth || rect.width;
-    const natH = state.mediaNaturalHeight || rect.height;
+    const natW = el.previewVideo.videoWidth || el.previewImage.naturalWidth || state.mediaNaturalWidth || rect.width;
+    const natH = el.previewVideo.videoHeight || el.previewImage.naturalHeight || state.mediaNaturalHeight || rect.height;
+    state.mediaNaturalWidth = natW;
+    state.mediaNaturalHeight = natH;
     const scale = Math.max(rect.width / natW, rect.height / natH);
     const overflowX = Math.max(0, natW * scale - rect.width);
     const overflowY = Math.max(0, natH * scale - rect.height);
@@ -760,49 +938,82 @@ function bindEvents() {
     }
   });
 
-  el.phoneInput.addEventListener('input', updatePhoneBadge);
   el.sendBtn.addEventListener('click', handleSend);
 
-  el.openQrBtn.addEventListener('click', openQrModal);
-  el.closeQrBtn.addEventListener('click', closeQrModal);
-  el.qrBackdrop.addEventListener('click', closeQrModal);
+  el.openAuthBtn.addEventListener('click', () => openAuthModal('login'));
+  el.openAuthInlineBtn.addEventListener('click', () => openAuthModal('register'));
+  el.closeAuthBtn.addEventListener('click', closeAuthModal);
+  el.authBackdrop.addEventListener('click', closeAuthModal);
+  el.tabLoginBtn.addEventListener('click', () => setAuthTab('login'));
+  el.tabRegisterBtn.addEventListener('click', () => setAuthTab('register'));
+  el.regPhoneInput.addEventListener('input', updatePhoneBadge);
 
-  el.reconnectBtn.addEventListener('click', async () => {
-    el.reconnectBtn.disabled = true;
-    try {
-      await fetchJson('/api/whatsapp/reconnect', { method: 'POST' });
-      await refreshStatusAndQr();
-    } finally {
-      el.reconnectBtn.disabled = false;
-    }
+  el.logoutAccountBtn.addEventListener('click', async () => {
+    await fetchJson('/api/accounts/logout', { method: 'POST' }).catch(() => {});
+    updateAccountUI(null);
+    setFeedback('info', 'Você saiu da conta.');
   });
 
-  el.logoutWaBtn.addEventListener('click', async () => {
-    el.logoutWaBtn.disabled = true;
-    try {
-      await fetchJson('/api/whatsapp/logout', { method: 'POST' });
-      await refreshStatusAndQr();
-    } finally {
-      el.logoutWaBtn.disabled = false;
-    }
-  });
-
-  el.pinForm.addEventListener('submit', async (e) => {
+  el.loginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    el.pinError.classList.add('hidden');
+    el.loginError.classList.add('hidden');
+    el.loginSubmitBtn.disabled = true;
     try {
-      await fetchJson('/api/auth/verify', {
+      const res = await fetchJson('/api/accounts/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: el.pinInput.value })
+        body: JSON.stringify({
+          phone: el.loginPhoneInput.value.trim(),
+          password: el.loginPasswordInput.value
+        })
       });
-      el.pinInput.value = '';
-      hidePinOverlay();
-      startPolling();
+      el.loginPasswordInput.value = '';
+      updateAccountUI(res.account);
+      closeAuthModal();
+      setFeedback('ok', `Bem-vindo(a), ${res.account.name}! Destino travado em ${res.account.formattedPhone}.`);
     } catch (err) {
-      el.pinError.textContent = err.message || 'PIN inválido.';
-      el.pinError.classList.remove('hidden');
+      el.loginError.textContent = err.message || 'Falha no login.';
+      el.loginError.classList.remove('hidden');
+    } finally {
+      el.loginSubmitBtn.disabled = false;
     }
+  });
+
+  el.registerForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    el.regError.classList.add('hidden');
+    el.regSubmitBtn.disabled = true;
+    el.regSubmitBtn.textContent = 'Enviando no WhatsApp...';
+    try {
+      const res = await fetchJson('/api/accounts/register-start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: el.regNameInput.value.trim(),
+          phone: el.regPhoneInput.value.trim(),
+          password: el.regPasswordInput.value
+        })
+      });
+      el.regPasswordInput.value = '';
+      startPendingPolling({
+        pendingId: res.pending.id,
+        claimToken: res.claimToken,
+        formattedPhone: res.pending.formattedPhone,
+        expiresAt: res.pending.expiresAt
+      });
+    } catch (err) {
+      el.regError.textContent = err.message || 'Erro ao iniciar cadastro.';
+      el.regError.classList.remove('hidden');
+    } finally {
+      el.regSubmitBtn.disabled = false;
+      el.regSubmitBtn.textContent = 'Enviar confirmação no WhatsApp';
+    }
+  });
+
+  el.cancelPendingBtn.addEventListener('click', () => {
+    stopPendingPolling();
+    savePendingToStorage(null);
+    setAuthTab('register');
   });
 }
 
@@ -814,14 +1025,15 @@ async function init() {
   applyCropPosition();
 
   try {
-    const auth = await fetchJson('/api/auth/check');
-    if (auth.pinRequired && !auth.authenticated) {
-      showPinOverlay();
-      return;
+    const saved = sessionStorage.getItem(PENDING_STORAGE_KEY);
+    if (saved) {
+      state.pendingReg = JSON.parse(saved);
     }
   } catch {
-    // fallback: start polling anyway
+    state.pendingReg = null;
   }
+
+  await loadPublicConfig();
   startPolling();
 }
 

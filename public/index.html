@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=3">
 </head>
 <body>
   <header class="topbar">
@@ -27,10 +27,16 @@
       </div>
 
       <div class="topbar-actions">
-        <button id="openQrBtn" type="button" class="status-pill" data-phase="connecting">
+        <div id="waStatusBadge" class="status-pill" data-phase="connecting">
           <span class="status-dot" aria-hidden="true"></span>
-          <span id="statusText">Verificando WhatsApp...</span>
-        </button>
+          <span id="statusText">Verificando serviço...</span>
+        </div>
+        <span id="quotaPill" class="quota-pill hidden">Hoje: 0 / 2</span>
+        <button id="openAuthBtn" type="button" class="account-btn">Entrar / Criar conta</button>
+        <div id="accountPill" class="account-pill hidden">
+          <span id="accountLabel">Conta</span>
+          <button id="logoutAccountBtn" type="button" class="account-logout-btn">Sair</button>
+        </div>
       </div>
     </div>
   </header>
@@ -195,7 +201,7 @@
       </form>
     </section>
 
-    <section class="panel stage-panel" aria-label="Pré-visualização sincronizada e envio">
+    <section class="panel preview-panel" aria-label="Pré-visualização e envio">
       <div class="stage-header">
         <div>
           <h2>Preview sincronizado ao vivo</h2>
@@ -235,19 +241,26 @@
       </div>
 
       <div class="send-box">
-        <label class="phone-field">
-          <span class="field-title">4. Número do WhatsApp de destino</span>
-          <div class="phone-input-row">
-            <input
-              id="phoneInput"
-              type="tel"
-              inputmode="numeric"
-              autocomplete="tel"
-              placeholder="DDD + número (ex: 43999999999)"
-            >
-            <span id="normalizedBadge" class="normalized-badge">55 + DDD + número</span>
+        <div id="authGateCard" class="auth-gate-card">
+          <span class="field-title">4. Conta verificada no WhatsApp</span>
+          <p>
+            Cada conta pode enviar até <strong id="defaultLimitLabel">2</strong> figurinhas por dia e recebe exclusivamente no próprio número confirmado no WhatsApp.
+          </p>
+          <button id="openAuthInlineBtn" type="button" class="primary-btn">Entrar ou Criar Conta</button>
+        </div>
+
+        <div id="destinationCard" class="hidden">
+          <div class="field-header">
+            <span class="field-title">4. Destino exclusivo da sua conta</span>
           </div>
-        </label>
+          <div class="destination-locked-card">
+            <div>
+              <strong id="lockedDestPhone">+55 (00) 00000-0000</strong>
+              <span id="lockedDestName">Conta verificada · envio apenas para este número</span>
+            </div>
+            <span id="destQuotaBadge" class="quota-pill">0 / 2 hoje</span>
+          </div>
+        </div>
 
         <button id="sendBtn" type="button" class="primary-btn">
           Gerar e Enviar
@@ -262,39 +275,71 @@
     </section>
   </main>
 
-  <!-- Modal QR Code / Sessão WhatsApp -->
-  <div id="qrModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
-    <div class="modal-backdrop" id="qrBackdrop"></div>
+  <!-- Modal Conta / Verificação WhatsApp -->
+  <div id="authModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-backdrop" id="authBackdrop"></div>
     <div class="modal-card">
       <div class="modal-head">
-        <h3 id="qrModalTitle">Conexão WhatsApp</h3>
-        <button id="closeQrBtn" type="button" class="close-btn" aria-label="Fechar">×</button>
+        <h3 id="authModalTitle">Conta Audio Sticker</h3>
+        <button id="closeAuthBtn" type="button" class="close-btn" aria-label="Fechar">×</button>
       </div>
-      <div id="qrModalBody" class="modal-body">
-        <p class="modal-desc">Carregando estado da sessão...</p>
+
+      <div id="authTabs" class="auth-tabs">
+        <button id="tabLoginBtn" type="button" class="auth-tab active">Entrar</button>
+        <button id="tabRegisterBtn" type="button" class="auth-tab">Criar conta</button>
       </div>
-      <div class="modal-foot">
-        <a href="/api/qr" target="_blank" rel="noopener" class="ghost-link">Abrir /api/qr em nova aba</a>
-        <div class="modal-foot-btns">
-          <button id="reconnectBtn" type="button" class="secondary-btn">Gerar novo QR</button>
-          <button id="logoutWaBtn" type="button" class="danger-btn hidden">Desconectar</button>
+
+      <form id="loginForm" class="auth-form">
+        <label class="auth-label">
+          <span>Seu WhatsApp (com DDD)</span>
+          <input id="loginPhoneInput" type="tel" inputmode="numeric" placeholder="Ex: 43999999999" required>
+        </label>
+        <label class="auth-label">
+          <span>Senha</span>
+          <input id="loginPasswordInput" type="password" autocomplete="current-password" placeholder="Sua senha" required>
+        </label>
+        <p id="loginError" class="auth-error hidden"></p>
+        <button id="loginSubmitBtn" type="submit" class="primary-btn">Entrar</button>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <label class="auth-label">
+          <span>Seu nome</span>
+          <input id="regNameInput" type="text" maxlength="60" placeholder="Como devemos te chamar" required>
+        </label>
+        <label class="auth-label">
+          <span>Seu número do WhatsApp (com DDD)</span>
+          <div class="phone-input-row">
+            <input id="regPhoneInput" type="tel" inputmode="numeric" placeholder="Ex: 43999999999" required>
+            <span id="regNormalizedBadge" class="normalized-badge">55 + DDD + número</span>
+          </div>
+        </label>
+        <label class="auth-label">
+          <span>Crie uma senha (mín. 6 caracteres)</span>
+          <input id="regPasswordInput" type="password" autocomplete="new-password" minlength="6" placeholder="••••••••" required>
+        </label>
+        <p class="auth-helper">
+          Enviaremos uma mensagem no seu WhatsApp perguntando se foi você quem pediu a conta com os botões <strong>"Sim, sou eu"</strong> e <strong>"Não fui eu"</strong>. Suas figurinhas irão somente para este número.
+        </p>
+        <p id="regError" class="auth-error hidden"></p>
+        <button id="regSubmitBtn" type="submit" class="primary-btn">Enviar confirmação no WhatsApp</button>
+      </form>
+
+      <div id="pendingBox" class="pending-box hidden">
+        <p class="modal-desc">
+          Confirme no seu WhatsApp para liberar a conta <strong id="pendingPhoneText"></strong>:
+        </p>
+        <div class="pending-status-card">
+          <strong id="pendingStatusTitle">Aguardando sua resposta no WhatsApp...</strong>
+          <span id="pendingStatusDesc">Abra a conversa do bot e toque em "Sim, sou eu" na enquete (ou responda SIM).</span>
+          <span id="pendingCountdown">Tempo restante: --:--</span>
         </div>
+        <p id="pendingError" class="auth-error hidden"></p>
+        <button id="cancelPendingBtn" type="button" class="secondary-btn">Voltar / tentar outro número</button>
       </div>
     </div>
   </div>
 
-  <!-- Overlay de PIN (quando ACCESS_PIN está ativo) -->
-  <div id="pinOverlay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
-    <div class="modal-backdrop"></div>
-    <form id="pinForm" class="modal-card pin-card">
-      <h3 id="pinTitle">Acesso protegido</h3>
-      <p class="modal-desc">Digite o PIN configurado para liberar o estúdio e o pareamento do WhatsApp.</p>
-      <input id="pinInput" type="password" autocomplete="current-password" placeholder="PIN de acesso" required>
-      <p id="pinError" class="pin-error hidden"></p>
-      <button type="submit" class="primary-btn">Entrar</button>
-    </form>
-  </div>
-
-  <script type="module" src="/app.js"></script>
+  <script type="module" src="/app.js?v=3"></script>
 </body>
 </html>
