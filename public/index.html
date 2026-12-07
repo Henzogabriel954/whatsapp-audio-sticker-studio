@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=5">
+  <link rel="stylesheet" href="/styles.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -32,7 +32,8 @@
           <span id="statusText">Verificando serviço...</span>
         </div>
         <span id="quotaPill" class="quota-pill hidden">Hoje: 0 / 2</span>
-        <button id="openAuthBtn" type="button" class="account-btn">Entrar / Criar conta</button>
+        <button id="openLoginBtn" type="button" class="secondary-btn topbar-btn">Entrar</button>
+        <button id="openRegisterBtn" type="button" class="account-btn">Criar conta</button>
         <div id="accountPill" class="account-pill hidden">
           <span id="accountLabel">Conta</span>
           <button id="logoutAccountBtn" type="button" class="account-logout-btn">Sair</button>
@@ -41,7 +42,81 @@
     </div>
   </header>
 
-  <main class="studio-layout">
+  <section id="landingView" class="landing-layout" aria-label="Apresentação e demonstrações do HStick">
+    <div class="landing-hero panel">
+      <div class="landing-copy">
+        <span class="landing-eyebrow">HStick · Figurinhas com áudio</span>
+        <h1>Transforme vídeos, GIFs e imagens em figurinhas com áudio no WhatsApp</h1>
+        <p class="landing-lead">
+          Recorte 1:1 com prévia sincronizada ao vivo, áudio original do vídeo ou arquivo MP3/WAV/OGG separado e entrega direta no seu WhatsApp verificado.
+        </p>
+        <div class="landing-cta">
+          <button id="heroLoginBtn" type="button" class="secondary-btn landing-btn">Entrar</button>
+          <button id="heroRegisterBtn" type="button" class="primary-btn landing-btn">Criar conta</button>
+        </div>
+        <p class="landing-note">
+          Após entrar ou confirmar o cadastro no WhatsApp, o painel de criação é liberado automaticamente. Limite de <strong id="landingDailyLimit">2</strong> figurinhas por dia enviadas somente para o seu número.
+        </p>
+      </div>
+
+      <div class="landing-demo" aria-label="Demonstração visual do HStick">
+        <div class="demo-chat-card">
+          <div class="demo-chat-head">
+            <span class="demo-avatar" aria-hidden="true">H</span>
+            <div>
+              <strong>HStick Bot</strong>
+              <span>Prévia de entrega no WhatsApp</span>
+            </div>
+          </div>
+
+          <div class="demo-chat-body">
+            <div class="demo-sticker-bubble">
+              <div class="demo-sticker-frame">
+                <div class="demo-sticker-badge">1:1 · 512×512</div>
+                <div class="demo-sticker-art" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="4"/>
+                    <path d="m10 8 6 4-6 4V8Z"/>
+                  </svg>
+                </div>
+                <div class="demo-wave" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
+              </div>
+              <div class="demo-sticker-meta">
+                <span>WebP animado + áudio Opus</span>
+                <strong>0.0s – 5.0s</strong>
+              </div>
+            </div>
+
+            <div class="demo-msg-bubble">
+              <strong>Verificação anti-abuso:</strong> confirmação por mensagem limpa no seu WhatsApp (responda SIM ou NAO).
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="landing-features">
+      <article class="panel demo-step-card">
+        <span class="step-badge">1</span>
+        <h2>Vídeo, GIF ou imagem + áudio</h2>
+        <p>Use o áudio original do vídeo ou suba um áudio separado (MP3, WAV, OGG) ajustando o segundo exato de início e duração do loop.</p>
+      </article>
+      <article class="panel demo-step-card">
+        <span class="step-badge">2</span>
+        <h2>Enquadramento 1:1 ao vivo</h2>
+        <p>Escolha entre modo Inteiro ou Preenchido 1:1 e arraste a imagem direto na prévia para centralizar exatamente o que importa.</p>
+      </article>
+      <article class="panel demo-step-card">
+        <span class="step-badge">3</span>
+        <h2>Envio travado no seu número</h2>
+        <p>Somente quem confirma a criação da conta no próprio WhatsApp recebe figurinhas, garantindo segurança e uso justo da cota diária.</p>
+      </article>
+    </div>
+  </section>
+
+  <main id="studioView" class="studio-layout hidden">
     <section class="panel composer-panel" aria-label="Composição da figurinha">
       <form id="stickerForm" novalidate>
         <div class="field-group">
@@ -201,7 +276,7 @@
       </form>
     </section>
 
-    <section class="panel preview-panel" aria-label="Pré-visualização e envio">
+    <section class="panel stage-panel" aria-label="Pré-visualização sincronizada e envio">
       <div class="stage-header">
         <div>
           <h2>Preview sincronizado ao vivo</h2>
@@ -340,6 +415,6 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=5"></script>
+  <script type="module" src="/app.js?v=6"></script>
 </body>
 </html>

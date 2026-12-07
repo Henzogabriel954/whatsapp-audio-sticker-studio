@@ -41,7 +41,13 @@ const el = {
   waStatusBadge: document.getElementById('waStatusBadge'),
   statusText: document.getElementById('statusText'),
   quotaPill: document.getElementById('quotaPill'),
-  openAuthBtn: document.getElementById('openAuthBtn'),
+  openLoginBtn: document.getElementById('openLoginBtn'),
+  openRegisterBtn: document.getElementById('openRegisterBtn'),
+  heroLoginBtn: document.getElementById('heroLoginBtn'),
+  heroRegisterBtn: document.getElementById('heroRegisterBtn'),
+  landingView: document.getElementById('landingView'),
+  studioView: document.getElementById('studioView'),
+  landingDailyLimit: document.getElementById('landingDailyLimit'),
   accountPill: document.getElementById('accountPill'),
   accountLabel: document.getElementById('accountLabel'),
   logoutAccountBtn: document.getElementById('logoutAccountBtn'),
@@ -515,13 +521,19 @@ function updateAccountUI(account) {
   state.account = account || null;
   const loggedIn = Boolean(state.account);
 
-  el.openAuthBtn.classList.toggle('hidden', loggedIn);
+  el.landingView.classList.toggle('hidden', loggedIn);
+  el.studioView.classList.toggle('hidden', !loggedIn);
+  el.openLoginBtn.classList.toggle('hidden', loggedIn);
+  el.openRegisterBtn.classList.toggle('hidden', loggedIn);
   el.accountPill.classList.toggle('hidden', !loggedIn);
   el.quotaPill.classList.toggle('hidden', !loggedIn);
   el.authGateCard.classList.toggle('hidden', loggedIn);
   el.destinationCard.classList.toggle('hidden', !loggedIn);
 
   if (!loggedIn) {
+    if (state.playing) {
+      stopLoopPlayback();
+    }
     el.sendBtn.textContent = 'Gerar e Enviar';
     el.sendBtn.disabled = false;
     return;
@@ -572,6 +584,9 @@ async function loadPublicConfig() {
     el.durationRange.max = String(cfg.maxDurationSec);
     el.maxUploadLabel.textContent = String(cfg.maxUploadMb);
     el.defaultLimitLabel.textContent = String(cfg.defaultDailyLimit);
+    if (el.landingDailyLimit) {
+      el.landingDailyLimit.textContent = String(cfg.defaultDailyLimit);
+    }
   } catch {
     // keep defaults
   }
@@ -865,6 +880,8 @@ function bindEvents() {
     const overflowX = Math.max(0, natW * scale - rect.width);
     const overflowY = Math.max(0, natH * scale - rect.height);
 
+    if (overflowX < 1 && overflowY < 1) return;
+
     dragSession = {
       pointerId: e.pointerId,
       startClientX: e.clientX,
@@ -875,8 +892,10 @@ function bindEvents() {
       overflowY
     };
     el.stickerFrame.classList.add('dragging');
-    if (el.stickerFrame.setPointerCapture) {
+    try {
       el.stickerFrame.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if not supported
     }
   });
 
@@ -940,7 +959,10 @@ function bindEvents() {
 
   el.sendBtn.addEventListener('click', handleSend);
 
-  el.openAuthBtn.addEventListener('click', () => openAuthModal('login'));
+  el.openLoginBtn.addEventListener('click', () => openAuthModal('login'));
+  el.openRegisterBtn.addEventListener('click', () => openAuthModal('register'));
+  el.heroLoginBtn.addEventListener('click', () => openAuthModal('login'));
+  el.heroRegisterBtn.addEventListener('click', () => openAuthModal('register'));
   el.openAuthInlineBtn.addEventListener('click', () => openAuthModal('register'));
   el.closeAuthBtn.addEventListener('click', closeAuthModal);
   el.authBackdrop.addEventListener('click', closeAuthModal);
