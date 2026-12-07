@@ -262,6 +262,10 @@ export function createStore({
   return {
     init,
 
+    generatePendingId() {
+      return `reg_${crypto.randomBytes(10).toString('hex')}`;
+    },
+
     getSessionSecret() {
       return sessionSecret;
     },
@@ -350,14 +354,17 @@ export function createStore({
     },
 
     async startPendingRegistration({
+      pendingId: providedPendingId = null,
       name,
       phone,
       formattedPhone,
       jid,
       passwordHash,
-      pollMsgId,
-      pollCreatorJid,
-      pollEncKeyB64
+      verificationMode = 'buttons',
+      verificationMsgId = null,
+      pollMsgId = null,
+      pollCreatorJid = null,
+      pollEncKeyB64 = null
     }) {
       return withLock(async () => {
         assertInitialized();
@@ -378,8 +385,9 @@ export function createStore({
           }
         }
 
-        const pendingId = `reg_${crypto.randomBytes(10).toString('hex')}`;
+        const pendingId = providedPendingId || `reg_${crypto.randomBytes(10).toString('hex')}`;
         const claimToken = crypto.randomBytes(24).toString('hex');
+        const resolvedMsgId = verificationMsgId || pollMsgId || null;
         const pending = {
           id: pendingId,
           name,
@@ -388,7 +396,9 @@ export function createStore({
           jid,
           passwordHash,
           claimTokenHash: hashSha256Hex(claimToken),
-          pollMsgId,
+          verificationMode,
+          verificationMsgId: resolvedMsgId,
+          pollMsgId: pollMsgId || null,
           pollCreatorJid: pollCreatorJid || null,
           pollEncKeyB64: pollEncKeyB64 || null,
           status: 'awaiting_confirmation',
@@ -408,7 +418,7 @@ export function createStore({
         appendAuditLog({
           type: 'VERIFICATION_SENT',
           phone,
-          detail: `Enquete enviada para ${formattedPhone} (${name})`
+          detail: `Confirmação (${verificationMode}) enviada para ${formattedPhone} (${name})`
         });
         pruneOldRecords(now);
         await saveState();
@@ -489,6 +499,33 @@ export function createStore({
       });
     },
 
+    findPendingById(pendingId) {
+      assertInitialized();
+      if (!pendingId) return null;
+      const now = nowFn();
+      const pending = state.pendingRegistrations[pendingId];
+      if (!pending || pending.status !== 'awaiting_confirmation' || now > pending.expiresAt) {
+        return null;
+      }
+      return { ...pending };
+    },
+
+    findPendingByVerificationMsgId(msgId) {
+      assertInitialized();
+      if (!msgId) return null;
+      const now = nowFn();
+      for (const pending of Object.values(state.pendingRegistrations)) {
+        if (
+          pending.status === 'awaiting_confirmation' &&
+          now <= pending.expiresAt &&
+          (pending.verificationMsgId === msgId || pending.pollMsgId === msgId)
+        ) {
+          return { ...pending };
+        }
+      }
+      return null;
+    },
+
     findPendingByPollMsgId(pollMsgId) {
       assertInitialized();
       if (!pollMsgId) return null;
@@ -552,6 +589,8 @@ export function createStore({
           return { ok: false, reason: 'expired' };
         }
 
+        const viaLabel = via === 'button' ? 'botão' : via === 'poll' ? 'enquete' : 'texto';
+
         if (decision === 'approve') {
           if (state.phoneToAccountId[pending.phone]) {
             pending.status = 'expired';
@@ -594,7 +633,7 @@ export function createStore({
             type: 'ACCOUNT_VERIFIED',
             accountId,
             phone: pending.phone,
-            detail: `Conta confirmada via ${via === 'poll' ? 'enquete' : 'texto'}: ${pending.formattedPhone}`
+            detail: `Conta confirmada via ${viaLabel}: ${pending.formattedPhone}`
           });
           await saveState();
           return {
@@ -617,7 +656,7 @@ export function createStore({
           appendAuditLog({
             type: 'REGISTRATION_REJECTED',
             phone: pending.phone,
-            detail: `Dono do número recusou via ${via === 'poll' ? 'enquete' : 'texto'}: ${pending.formattedPhone}`
+            detail: `Dono do número recusou via ${viaLabel}: ${pending.formattedPhone}`
           });
           await saveState();
           return {

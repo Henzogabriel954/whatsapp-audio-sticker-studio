@@ -6,6 +6,7 @@ import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
   fetchLatestWaWebVersion,
+  generateWAMessageFromContent,
   jidNormalizedUser,
   makeCacheableSignalKeyStore,
   normalizeMessageContent,
@@ -26,10 +27,15 @@ import {
 import {
   POLL_NO_OPTION,
   POLL_YES_OPTION,
+  buildVerificationButtonId,
   classifyPollSelectedOptions,
   classifyTextDecision,
+  extractInteractiveButtonReply,
   tryDecryptVerificationVote
 } from './poll.js';
+
+const VERIFICATION_TEXT =
+  'Foi pedido o cadastro de uma conta no HStick. Foi você que realizou esse pedido?';
 
 dns.setDefaultResultOrder('ipv4first');
 
@@ -78,6 +84,8 @@ export function createWhatsAppClient(initialHandlers = {}) {
   const sentMessages = new TtlCache({ maxEntries: 500, ttlMs: 60 * 60 * 1000 });
   const sentBotMessageIds = new TtlCache({ maxEntries: 500, ttlMs: 60 * 60 * 1000 });
   const handlers = {
+    findPendingById: initialHandlers.findPendingById || null,
+    findPendingByVerificationMsgId: initialHandlers.findPendingByVerificationMsgId || null,
     findPendingByPollMsgId: initialHandlers.findPendingByPollMsgId || null,
     findLatestPendingByCandidates: initialHandlers.findLatestPendingByCandidates || null,
     onVerificationDecision: initialHandlers.onVerificationDecision || null
@@ -215,7 +223,7 @@ export function createWhatsAppClient(initialHandlers = {}) {
             phase = 'qr';
             connected = false;
             me = null;
-            console.log('[WA] Novo QR Code disponível em /api/qr e no painel web.');
+            console.log('[WA] Novo QR Code disponível no painel administrativo.');
           } catch (err) {
             console.error('[WA] Erro ao renderizar QR Code:', err.message);
           }
@@ -439,12 +447,47 @@ export function createWhatsAppClient(initialHandlers = {}) {
       return;
     }
 
-    const rawText =
-      content?.conversation ||
-      content?.extendedTextMessage?.text ||
-      content?.buttonsResponseMessage?.selectedDisplayText ||
-      content?.templateButtonReplyMessage?.selectedDisplayText ||
-      '';
+    const buttonReply = extractInteractiveButtonReply(content);
+    if (buttonReply) {
+      const candidates = await resolveKeyPhoneAndJidCandidates(activeSock, msg.key);
+      let pending = null;
+      let decision = null;
+
+      if (buttonReply.parsedId) {
+        const candidatePending = handlers.findPendingById?.(buttonReply.parsedId.pendingId);
+        const matchesSender =
+          candidatePending &&
+          (candidates.jids.includes(candidatePending.jid) ||
+            candidates.phones.includes(candidatePending.phone) ||
+            (buttonReply.stanzaId && buttonReply.stanzaId === candidatePending.verificationMsgId));
+        if (matchesSender) {
+          pending = candidatePending;
+          decision = buttonReply.parsedId.decision;
+        }
+      }
+
+      if (!pending && buttonReply.stanzaId) {
+        pending = handlers.findPendingByVerificationMsgId?.(buttonReply.stanzaId) || null;
+        decision = classifyTextDecision(buttonReply.displayText);
+      }
+
+      if (!pending) {
+        pending = handlers.findLatestPendingByCandidates?.(candidates) || null;
+        decision = decision || classifyTextDecision(buttonReply.displayText);
+      }
+
+      if (pending && decision) {
+        await handlers.onVerificationDecision?.({
+          pending,
+          decision,
+          via: 'button',
+          replyJid: msg.key.remoteJid || pending.jid
+        });
+      }
+      return;
+    }
+
+    const rawText = content?.conversation || content?.extendedTextMessage?.text || '';
     const decision = classifyTextDecision(rawText);
     if (!decision) return;
 
@@ -462,6 +505,12 @@ export function createWhatsAppClient(initialHandlers = {}) {
 
   return {
     setVerificationHandlers(nextHandlers = {}) {
+      if ('findPendingById' in nextHandlers) {
+        handlers.findPendingById = nextHandlers.findPendingById;
+      }
+      if ('findPendingByVerificationMsgId' in nextHandlers) {
+        handlers.findPendingByVerificationMsgId = nextHandlers.findPendingByVerificationMsgId;
+      }
       if ('findPendingByPollMsgId' in nextHandlers) {
         handlers.findPendingByPollMsgId = nextHandlers.findPendingByPollMsgId;
       }
@@ -550,7 +599,12 @@ export function createWhatsAppClient(initialHandlers = {}) {
       };
     },
 
-    async sendVerificationPoll({ phone, name, formattedPhone, ttlMinutes = 10 }) {
+    async sendVerificationPrompt({
+      pendingId,
+      phone,
+      ttlMinutes = 10,
+      mode = config.verificationMessageMode
+    }) {
       if (!sock || !connected) {
         const err = new Error('WhatsApp não está conectado no momento para enviar confirmação.');
         err.statusCode = 503;
@@ -559,35 +613,134 @@ export function createWhatsAppClient(initialHandlers = {}) {
 
       const rawJid = await resolveRecipientJid(phone);
       const recipientJid = jidNormalizedUser(rawJid) || rawJid;
-      const safeName = String(name || '').trim().slice(0, 60) || 'Usuário';
-      const pollName =
-        `🔐 Audio Sticker Studio: "${safeName}" solicitou criar conta para ${formattedPhone}. Foi você?\n` +
-        `Toque em "${POLL_YES_OPTION}" ou "${POLL_NO_OPTION}" (ou responda SIM / NÃO em até ${ttlMinutes} min).`;
 
-      const sent = await sock.sendMessage(recipientJid, {
-        poll: {
-          name: pollName,
-          values: [POLL_YES_OPTION, POLL_NO_OPTION],
-          selectableCount: 1
+      if (mode === 'text') {
+        const sent = await sock.sendMessage(recipientJid, {
+          text: `${VERIFICATION_TEXT}\n\nResponda SIM para confirmar ou NAO para cancelar.`
+        });
+        if (sent?.key?.id) {
+          sentMessages.set(sent.key.id, sent.message);
+          sentBotMessageIds.set(sent.key.id, true);
         }
-      });
-
-      const pollMsgId = sent?.key?.id;
-      const pollEncKey = sent?.message?.messageContextInfo?.messageSecret;
-      if (!pollMsgId || !pollEncKey) {
-        const err = new Error('Não foi possível obter os metadados criptográficos da enquete.');
-        err.statusCode = 500;
-        throw err;
+        return {
+          recipientJid,
+          verificationMode: 'text',
+          verificationMsgId: sent?.key?.id || null,
+          pollMsgId: null,
+          pollCreatorJid: null,
+          pollEncKeyB64: null
+        };
       }
 
-      sentMessages.set(pollMsgId, sent.message);
+      if (mode === 'poll') {
+        const pollName = `${VERIFICATION_TEXT}\n(Ou responda SIM / NAO em até ${ttlMinutes} min)`;
+        const sent = await sock.sendMessage(recipientJid, {
+          poll: {
+            name: pollName,
+            values: [POLL_YES_OPTION, POLL_NO_OPTION],
+            selectableCount: 1
+          }
+        });
+
+        const pollMsgId = sent?.key?.id;
+        const pollEncKey = sent?.message?.messageContextInfo?.messageSecret;
+        if (!pollMsgId || !pollEncKey) {
+          const err = new Error('Não foi possível obter os metadados criptográficos da enquete.');
+          err.statusCode = 500;
+          throw err;
+        }
+
+        sentMessages.set(pollMsgId, sent.message);
+        sentBotMessageIds.set(pollMsgId, true);
+
+        return {
+          recipientJid,
+          verificationMode: 'poll',
+          verificationMsgId: pollMsgId,
+          pollMsgId,
+          pollCreatorJid: sock.user?.id ? jidNormalizedUser(sock.user.id) : null,
+          pollEncKeyB64: Buffer.from(pollEncKey).toString('base64')
+        };
+      }
+
+      const userJid = sock.user?.id ? jidNormalizedUser(sock.user.id) : undefined;
+      const fullMsg = generateWAMessageFromContent(
+        recipientJid,
+        {
+          viewOnceMessage: {
+            message: {
+              messageContextInfo: {
+                deviceListMetadata: {},
+                deviceListMetadataVersion: 2
+              },
+              interactiveMessage: proto.Message.InteractiveMessage.create({
+                body: proto.Message.InteractiveMessage.Body.create({
+                  text: VERIFICATION_TEXT
+                }),
+                footer: proto.Message.InteractiveMessage.Footer.create({
+                  text: 'HStick · Ou responda SIM ou NAO'
+                }),
+                nativeFlowMessage: proto.Message.InteractiveMessage.NativeFlowMessage.create({
+                  buttons: [
+                    {
+                      name: 'quick_reply',
+                      buttonParamsJson: JSON.stringify({
+                        display_text: POLL_YES_OPTION,
+                        id: buildVerificationButtonId('approve', pendingId)
+                      })
+                    },
+                    {
+                      name: 'quick_reply',
+                      buttonParamsJson: JSON.stringify({
+                        display_text: POLL_NO_OPTION,
+                        id: buildVerificationButtonId('reject', pendingId)
+                      })
+                    }
+                  ]
+                })
+              })
+            }
+          }
+        },
+        userJid ? { userJid } : {}
+      );
+
+      await sock.relayMessage(recipientJid, fullMsg.message, {
+        messageId: fullMsg.key.id,
+        additionalNodes: [
+          {
+            tag: 'biz',
+            attrs: {},
+            content: [
+              {
+                tag: 'interactive',
+                attrs: { type: 'native_flow', v: '1' },
+                content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }]
+              }
+            ]
+          },
+          {
+            tag: 'bot',
+            attrs: { biz_bot: '1' }
+          }
+        ]
+      });
+
+      sentMessages.set(fullMsg.key.id, fullMsg.message);
+      sentBotMessageIds.set(fullMsg.key.id, true);
 
       return {
         recipientJid,
-        pollMsgId,
-        pollCreatorJid: sock.user?.id ? jidNormalizedUser(sock.user.id) : null,
-        pollEncKeyB64: Buffer.from(pollEncKey).toString('base64')
+        verificationMode: 'buttons',
+        verificationMsgId: fullMsg.key.id,
+        pollMsgId: null,
+        pollCreatorJid: null,
+        pollEncKeyB64: null
       };
+    },
+
+    async sendVerificationPoll(opts) {
+      return this.sendVerificationPrompt({ ...opts, mode: 'poll' });
     },
 
     async sendText(jid, text) {
