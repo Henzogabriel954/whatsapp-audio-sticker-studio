@@ -46,6 +46,7 @@ export function createPublicApiRouter({ whatsapp, ffmpegStatus, store }) {
       maxUploadMb: config.maxUploadMb,
       defaultDailyLimit: config.defaultDailyLimit,
       timezone: config.timezone,
+      verificationMode: config.verificationMessageMode,
       pollYesOption: POLL_YES_OPTION,
       pollNoOption: POLL_NO_OPTION
     });
@@ -91,22 +92,28 @@ export function createPublicApiRouter({ whatsapp, ffmpegStatus, store }) {
       const passwordHash = await hashPassword(password);
 
       const ttlMinutes = Math.max(1, Math.round(config.registrationTtlMs / 60_000));
-      const pollMeta = await whatsapp.sendVerificationPoll({
+      const pendingId = store.generatePendingId();
+      const promptMeta = await whatsapp.sendVerificationPrompt({
+        pendingId,
         phone: phoneInfo.normalized,
         name,
         formattedPhone: phoneInfo.formatted,
-        ttlMinutes
+        ttlMinutes,
+        mode: config.verificationMessageMode
       });
 
       const created = await store.startPendingRegistration({
+        pendingId,
         name,
         phone: phoneInfo.normalized,
         formattedPhone: phoneInfo.formatted,
-        jid: pollMeta.recipientJid,
+        jid: promptMeta.recipientJid,
         passwordHash,
-        pollMsgId: pollMeta.pollMsgId,
-        pollCreatorJid: pollMeta.pollCreatorJid,
-        pollEncKeyB64: pollMeta.pollEncKeyB64
+        verificationMode: promptMeta.verificationMode,
+        verificationMsgId: promptMeta.verificationMsgId,
+        pollMsgId: promptMeta.pollMsgId,
+        pollCreatorJid: promptMeta.pollCreatorJid,
+        pollEncKeyB64: promptMeta.pollEncKeyB64
       });
 
       res.status(201).json({

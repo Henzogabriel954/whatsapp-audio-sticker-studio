@@ -45,11 +45,13 @@ test('public and admin routers isolate QR, PIN auth, registration poll claim, an
     getQr: () => ({ phase: 'open', connected: true, qrDataUrl: null }),
     reconnect: async () => {},
     logout: async () => {},
-    sendVerificationPoll: async ({ phone }) => ({
+    sendVerificationPrompt: async ({ phone }) => ({
       recipientJid: `${phone}@s.whatsapp.net`,
-      pollMsgId: 'POLL_ROUTE_1',
-      pollCreatorJid: '554388339954@s.whatsapp.net',
-      pollEncKeyB64: Buffer.alloc(32, 5).toString('base64')
+      verificationMode: 'buttons',
+      verificationMsgId: 'BTN_ROUTE_1',
+      pollMsgId: null,
+      pollCreatorJid: null,
+      pollEncKeyB64: null
     })
   };
 
@@ -63,6 +65,13 @@ test('public and admin routers isolate QR, PIN auth, registration poll claim, an
   );
 
   try {
+    // Public config reflects button mode cleanly
+    const cfgRes = await fetch(`${publicSrv.baseUrl}/api/config`);
+    const cfgJson = await cfgRes.json();
+    assert.equal(cfgJson.verificationMode, 'buttons');
+    assert.equal(cfgJson.pollYesOption, 'Sim');
+    assert.equal(cfgJson.pollNoOption, 'Não');
+
     // Public site must NOT expose QR or admin routes
     const qrOnPublic = await fetch(`${publicSrv.baseUrl}/api/qr`);
     assert.equal(qrOnPublic.status, 404);
@@ -99,7 +108,7 @@ test('public and admin routers isolate QR, PIN auth, registration poll claim, an
     await store.applyVerificationDecision({
       pendingId: regData.pending.id,
       decision: 'approve',
-      via: 'poll'
+      via: 'button'
     });
 
     const claimRes = await fetch(`${publicSrv.baseUrl}/api/accounts/register-claim`, {

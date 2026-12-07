@@ -41,19 +41,22 @@ test('account verification via poll activates account, prevents hijacked claim, 
     const pwHash = await hashPassword('minha-senha-123');
     store.checkRegistrationEligibility('5543999991111');
 
+    const pendingId = store.generatePendingId();
     const { pending, claimToken } = await store.startPendingRegistration({
+      pendingId,
       name: 'Maria',
       phone: '5543999991111',
       formattedPhone: '+55 (43) 99999-1111',
       jid: '5543999991111@s.whatsapp.net',
       passwordHash: pwHash,
-      pollMsgId: 'POLL_MSG_1',
-      pollCreatorJid: '554388339954@s.whatsapp.net',
-      pollEncKeyB64: Buffer.alloc(32, 7).toString('base64')
+      verificationMode: 'buttons',
+      verificationMsgId: 'BTN_MSG_1'
     });
 
+    assert.equal(pending.id, pendingId);
     assert.equal(pending.status, 'awaiting_confirmation');
-    assert.ok(store.findPendingByPollMsgId('POLL_MSG_1'));
+    assert.ok(store.findPendingById(pendingId));
+    assert.ok(store.findPendingByVerificationMsgId('BTN_MSG_1'));
     assert.ok(store.findLatestPendingByCandidates({ phones: ['5543999991111'] }));
 
     await assert.rejects(
@@ -64,10 +67,11 @@ test('account verification via poll activates account, prevents hijacked claim, 
     const decision = await store.applyVerificationDecision({
       pendingId: pending.id,
       decision: 'approve',
-      via: 'poll'
+      via: 'button'
     });
     assert.equal(decision.ok, true);
     assert.equal(decision.action, 'approved');
+    assert.equal(decision.pending.decidedVia, 'button');
     assert.equal(decision.account.quota.limit, 2);
 
     // Duplicate registration blocked for already verified phone
