@@ -20,6 +20,7 @@ services:
       DATA_DIR: /app/data
       DEFAULT_DAILY_LIMIT: "${DEFAULT_DAILY_LIMIT:-2}"
       TZ_QUOTA: "${TZ_QUOTA:-America/Sao_Paulo}"
+      VERIFICATION_MESSAGE_MODE: "${VERIFICATION_MESSAGE_MODE:-buttons}"
       SESSION_SECRET: "${SESSION_SECRET:-}"
       REQUIRE_ACCESS_PIN: "${REQUIRE_ACCESS_PIN:-false}"
       ACCESS_PIN: "${ACCESS_PIN:-}"

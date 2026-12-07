@@ -63,6 +63,8 @@ function createAppInstance({ apiMountPath, apiRouter, staticDir }) {
 
 function wireVerificationDecisionHandler({ whatsapp, store }) {
   whatsapp.setVerificationHandlers({
+    findPendingById: (pendingId) => store.findPendingById(pendingId),
+    findPendingByVerificationMsgId: (msgId) => store.findPendingByVerificationMsgId(msgId),
     findPendingByPollMsgId: (pollMsgId) => store.findPendingByPollMsgId(pollMsgId),
     findLatestPendingByCandidates: (candidates) => store.findLatestPendingByCandidates(candidates),
     onVerificationDecision: async ({ pending, decision, via, replyJid }) => {
@@ -79,14 +81,14 @@ function wireVerificationDecisionHandler({ whatsapp, store }) {
         await whatsapp
           .sendText(
             targetJid,
-            `✅ Conta confirmada no Audio Sticker Studio!\nVocê já pode entrar no site e gerar até ${limit} figurinha(s) com áudio por dia para este número.`
+            `Conta confirmada no HStick. Você já pode entrar no site e gerar até ${limit} figurinha(s) com áudio por dia para este número.`
           )
           .catch(() => {});
       } else if (result.action === 'rejected') {
         await whatsapp
           .sendText(
             targetJid,
-            '🚫 Criação de conta cancelada. Nenhuma conta foi criada e este número ficará bloqueado para novos cadastros por 30 minutos.'
+            'Cadastro cancelado no HStick. Nenhuma conta foi criada e este número ficará bloqueado para novos cadastros por 30 minutos.'
           )
           .catch(() => {});
       }

@@ -1,12 +1,12 @@
-# Audio Sticker Studio (WhatsApp)
+# HStick — Audio Sticker Studio (WhatsApp)
 
 Aplicação web em **Node.js + Express + Baileys + FFmpeg** com estúdio público e painel administrativo em portas separadas para montar, pré-visualizar em loop sincronizado e enviar **figurinhas com áudio (Audio Stickers)** no WhatsApp.
 
 ## Portas e arquitetura
 
 - **Site público (`PORT=3000` / host `3090`):**
-  - Estúdio de figurinhas com preview ao vivo (corte de tempo, áudio original/separado, enquadramento `Inteiro` ou `Preenchido 1:1` arrastável).
-  - Cadastro de usuário com confirmação real no WhatsApp via enquete **"Sim, sou eu" / "Não fui eu"** (ou resposta `SIM`/`NÃO`).
+  - Estúdio de figurinhas **HStick** com preview ao vivo (corte de tempo, áudio original/separado, enquadramento `Inteiro` ou `Preenchido 1:1` arrastável).
+  - Cadastro de usuário com confirmação real no WhatsApp via botões clicáveis **Sim / Não** (com fallback por texto `SIM`/`NAO`, ou alternável por `VERIFICATION_MESSAGE_MODE=buttons|text|poll`).
   - Limite diário padrão de **2 figurinhas/dia** por conta (`America/Sao_Paulo`, redefinido à meia-noite).
   - Destino travado exclusivamente no número verificado da conta autenticada.
 - **Painel administrativo isolado (`ADMIN_PORT=3001` / host `3091`):**
@@ -40,7 +40,7 @@ docker compose up -d --build
 ```
 
 - Sessão do WhatsApp persiste em `whatsapp_auth` (`/app/auth`) e contas/cotas em `whatsapp_data` (`/app/data`).
-- Configure `REQUIRE_ACCESS_PIN=true` e `ACCESS_PIN=<seu-pin>` nas variáveis de ambiente da stack no Portainer.
+- Configure `REQUIRE_ACCESS_PIN=true`, `ACCESS_PIN=<seu-pin>` e opcionalmente `VERIFICATION_MESSAGE_MODE=buttons` (`text` ou `poll`) nas variáveis de ambiente da stack no Portainer.
 
 ## Validação no WhatsApp
 

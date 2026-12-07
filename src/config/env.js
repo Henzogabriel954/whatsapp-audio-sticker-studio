@@ -26,6 +26,19 @@ function parseTrustProxy(value) {
   return Number.isFinite(asNum) ? asNum : value;
 }
 
+const ALLOWED_VERIFICATION_MODES = new Set(['buttons', 'text', 'poll']);
+
+function parseVerificationMode(value) {
+  if (value === undefined || value === '') return 'buttons';
+  const normalized = String(value).trim().toLowerCase();
+  if (!ALLOWED_VERIFICATION_MODES.has(normalized)) {
+    throw new Error(
+      `VERIFICATION_MESSAGE_MODE inválido: "${value}". Use buttons, text ou poll.`
+    );
+  }
+  return normalized;
+}
+
 export function loadConfig(env = process.env) {
   const requireAccessPin = String(env.REQUIRE_ACCESS_PIN ?? 'false').toLowerCase() === 'true';
   const accessPin = String(env.ACCESS_PIN ?? '').trim();
@@ -73,6 +86,7 @@ export function loadConfig(env = process.env) {
     registrationTtlMs: parseInteger(env.REGISTRATION_TTL_MS, 10 * 60 * 1000, { min: 30_000 }),
     phoneCooldownMs: parseInteger(env.PHONE_COOLDOWN_MS, 60 * 1000, { min: 5_000 }),
     phoneRejectionBlockMs: parseInteger(env.PHONE_REJECTION_BLOCK_MS, 30 * 60 * 1000, { min: 60_000 }),
+    verificationMessageMode: parseVerificationMode(env.VERIFICATION_MESSAGE_MODE),
     sessionSecret: String(env.SESSION_SECRET ?? '').trim(),
     requireAccessPin,
     accessPin

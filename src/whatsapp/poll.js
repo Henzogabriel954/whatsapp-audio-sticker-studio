@@ -1,8 +1,9 @@
 import crypto from 'node:crypto';
 import { decryptPollVote, jidNormalizedUser } from '@whiskeysockets/baileys';
 
-export const POLL_YES_OPTION = 'Sim, sou eu';
-export const POLL_NO_OPTION = 'Não fui eu';
+export const POLL_YES_OPTION = 'Sim';
+export const POLL_NO_OPTION = 'Não';
+export const BUTTON_ID_PREFIX = 'hstick_reg:';
 
 const YES_OPTION_HASH_HEX = crypto.createHash('sha256').update(POLL_YES_OPTION).digest('hex');
 const NO_OPTION_HASH_HEX = crypto.createHash('sha256').update(POLL_NO_OPTION).digest('hex');
@@ -28,6 +29,83 @@ const REJECT_TEXT_SET = new Set([
   'recuso',
   'bloquear'
 ]);
+
+export function buildVerificationButtonId(decision, pendingId) {
+  if (decision !== 'approve' && decision !== 'reject') {
+    throw new Error(`Decisão de botão inválida: "${decision}"`);
+  }
+  if (!pendingId || typeof pendingId !== 'string') {
+    throw new Error('pendingId obrigatório para gerar ID de botão.');
+  }
+  return `${BUTTON_ID_PREFIX}${decision}:${pendingId}`;
+}
+
+export function parseVerificationButtonId(rawId) {
+  if (typeof rawId !== 'string' || !rawId.startsWith(BUTTON_ID_PREFIX)) return null;
+  const rest = rawId.slice(BUTTON_ID_PREFIX.length);
+  const colonIdx = rest.indexOf(':');
+  if (colonIdx <= 0) return null;
+  const decision = rest.slice(0, colonIdx);
+  const pendingId = rest.slice(colonIdx + 1).trim();
+  if ((decision !== 'approve' && decision !== 'reject') || !pendingId) {
+    return null;
+  }
+  return { decision, pendingId };
+}
+
+export function extractInteractiveButtonReply(content) {
+  if (!content || typeof content !== 'object') return null;
+
+  if (content.interactiveResponseMessage) {
+    const ir = content.interactiveResponseMessage;
+    const stanzaId = ir.contextInfo?.stanzaId || null;
+    const paramsJsonStr = ir.nativeFlowResponseMessage?.paramsJson || '';
+    let buttonId = '';
+    if (paramsJsonStr) {
+      try {
+        const parsedParams = JSON.parse(paramsJsonStr);
+        buttonId = String(parsedParams?.id || parsedParams?.selectedId || '').trim();
+      } catch {
+        buttonId = '';
+      }
+    }
+    const displayText = String(ir.body?.text || '').trim();
+    return {
+      buttonId,
+      displayText,
+      stanzaId,
+      parsedId: parseVerificationButtonId(buttonId)
+    };
+  }
+
+  if (content.templateButtonReplyMessage) {
+    const tr = content.templateButtonReplyMessage;
+    const buttonId = String(tr.selectedId || '').trim();
+    const displayText = String(tr.selectedDisplayText || '').trim();
+    const stanzaId = tr.contextInfo?.stanzaId || null;
+    return {
+      buttonId,
+      displayText,
+      stanzaId,
+      parsedId: parseVerificationButtonId(buttonId)
+    };
+  }
+
+  if (content.buttonsResponseMessage) {
+    const br = content.buttonsResponseMessage;
+    const buttonId = String(br.selectedButtonId || '').trim();
+    const displayText = String(br.selectedDisplayText || '').trim();
+    const stanzaId = br.contextInfo?.stanzaId || null;
+    return {
+      buttonId,
+      displayText,
+      stanzaId,
+      parsedId: parseVerificationButtonId(buttonId)
+    };
+  }
+
+  return null;
+}
 
 export function uniqueNormalizedJids(candidates = []) {
   const seen = new Set();

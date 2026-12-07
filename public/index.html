@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Audio Sticker Studio — WhatsApp</title>
+  <title>HStick — Figurinhas com Áudio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -21,7 +21,7 @@
           </svg>
         </div>
         <div>
-          <span class="brand-title">Audio Sticker Studio</span>
+          <span class="brand-title">HStick</span>
           <span class="brand-subtitle">Figurinhas 512×512 sincronizadas com áudio Opus</span>
         </div>
       </div>
@@ -190,7 +190,7 @@
           <div class="exif-grid">
             <label class="text-field">
               <span>Nome do pack</span>
-              <input id="packNameInput" name="packName" type="text" maxlength="64" placeholder="Ex: Figurinhas do Estúdio">
+              <input id="packNameInput" name="packName" type="text" maxlength="64" placeholder="Ex: Figurinhas HStick">
             </label>
             <label class="text-field">
               <span>Autor</span>
@@ -280,7 +280,7 @@
     <div class="modal-backdrop" id="authBackdrop"></div>
     <div class="modal-card">
       <div class="modal-head">
-        <h3 id="authModalTitle">Conta Audio Sticker</h3>
+        <h3 id="authModalTitle">Conta HStick</h3>
         <button id="closeAuthBtn" type="button" class="close-btn" aria-label="Fechar">×</button>
       </div>
 
@@ -319,7 +319,7 @@
           <input id="regPasswordInput" type="password" autocomplete="new-password" minlength="6" placeholder="••••••••" required>
         </label>
         <p class="auth-helper">
-          Enviaremos uma mensagem no seu WhatsApp perguntando se foi você quem pediu a conta com os botões <strong>"Sim, sou eu"</strong> e <strong>"Não fui eu"</strong>. Suas figurinhas irão somente para este número.
+          Enviaremos uma mensagem no seu WhatsApp perguntando se foi você quem realizou o pedido com os botões <strong>Sim</strong> e <strong>Não</strong> (ou resposta SIM / NAO). Suas figurinhas irão somente para este número.
         </p>
         <p id="regError" class="auth-error hidden"></p>
         <button id="regSubmitBtn" type="submit" class="primary-btn">Enviar confirmação no WhatsApp</button>
@@ -331,7 +331,7 @@
         </p>
         <div class="pending-status-card">
           <strong id="pendingStatusTitle">Aguardando sua resposta no WhatsApp...</strong>
-          <span id="pendingStatusDesc">Abra a conversa do bot e toque em "Sim, sou eu" na enquete (ou responda SIM).</span>
+          <span id="pendingStatusDesc">Abra a conversa no WhatsApp e toque em "Sim" na mensagem de confirmação (ou responda SIM).</span>
           <span id="pendingCountdown">Tempo restante: --:--</span>
         </div>
         <p id="pendingError" class="auth-error hidden"></p>
@@ -340,6 +340,6 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=3"></script>
+  <script type="module" src="/app.js?v=4"></script>
 </body>
 </html>
