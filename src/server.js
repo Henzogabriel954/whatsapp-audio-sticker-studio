@@ -44,6 +44,9 @@ async function bootstrap() {
 
   app.use(
     helmet({
+      hsts: false,
+      crossOriginOpenerPolicy: false,
+      originAgentCluster: false,
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
@@ -53,7 +56,8 @@ async function bootstrap() {
           imgSrc: ["'self'", 'data:', 'blob:'],
           mediaSrc: ["'self'", 'blob:'],
           connectSrc: ["'self'"],
-          frameAncestors: ["'none'"]
+          frameAncestors: ["'none'"],
+          upgradeInsecureRequests: null
         }
       }
     })
