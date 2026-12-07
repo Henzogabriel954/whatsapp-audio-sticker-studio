@@ -676,7 +676,7 @@ async function pollPendingOnce() {
       stopPendingPolling();
       el.pendingStatusTitle.textContent = 'Confirmação recusada no WhatsApp';
       el.pendingStatusDesc.textContent =
-        'O dono do número selecionou "Não fui eu". Nenhuma conta foi criada.';
+        'O dono do número selecionou "Não". Nenhuma conta foi criada.';
       el.pendingError.textContent = 'Este número ficou protegido contra novos cadastros por 30 minutos.';
       el.pendingError.classList.remove('hidden');
       savePendingToStorage(null);
@@ -695,7 +695,7 @@ async function pollPendingOnce() {
 
     el.pendingStatusTitle.textContent = 'Aguardando resposta no WhatsApp...';
     el.pendingStatusDesc.textContent =
-      'Abra a conversa com o bot e toque em "Sim, sou eu" na enquete (ou responda SIM).';
+      'Abra a conversa no WhatsApp e toque em "Sim" na mensagem de confirmação (ou responda SIM).';
   } catch (err) {
     if (err.status === 404 || err.status === 403) {
       stopPendingPolling();

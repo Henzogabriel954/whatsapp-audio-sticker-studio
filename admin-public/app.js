@@ -110,7 +110,7 @@ function renderWhatsAppSection(wa, qrPayload) {
     title.textContent = 'Aparelho não vinculado';
     const p = document.createElement('p');
     p.className = 'modal-desc';
-    p.textContent = 'O QR é renovado automaticamente. Depois de ler no celular, as contas já poderão receber enquetes e figurinhas.';
+    p.textContent = 'O QR é renovado automaticamente. Depois de ler no celular, as contas já poderão receber confirmações e figurinhas.';
     note.append(title, p);
     el.qrBox.append(img, note);
     el.qrBox.classList.remove('hidden');
