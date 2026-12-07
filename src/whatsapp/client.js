@@ -6,7 +6,9 @@ import makeWASocket, {
   DisconnectReason,
   fetchLatestBaileysVersion,
   fetchLatestWaWebVersion,
+  jidNormalizedUser,
   makeCacheableSignalKeyStore,
+  normalizeMessageContent,
   prepareWAMessageMedia,
   proto,
   useMultiFileAuthState
@@ -21,6 +23,13 @@ import {
   installAudioStickerPatch,
   verifyPatchSelfTest
 } from './patch.js';
+import {
+  POLL_NO_OPTION,
+  POLL_YES_OPTION,
+  classifyPollSelectedOptions,
+  classifyTextDecision,
+  tryDecryptVerificationVote
+} from './poll.js';
 
 dns.setDefaultResultOrder('ipv4first');
 
@@ -43,13 +52,36 @@ async function clearDirectoryContents(dirPath) {
   );
 }
 
-export function createWhatsAppClient() {
+function extractDigitsFromJid(jid) {
+  if (!jid || typeof jid !== 'string') return '';
+  return jid.split('@')[0].split(':')[0].replace(/\D/g, '');
+}
+
+function expandBrazilPhoneDigits(digits) {
+  const results = [];
+  if (!digits) return results;
+  results.push(digits);
+  if (digits.startsWith('55') && digits.length === 13) {
+    results.push(digits.slice(0, 4) + digits.slice(5));
+  } else if (digits.startsWith('55') && digits.length === 12) {
+    results.push(`${digits.slice(0, 4)}9${digits.slice(4)}`);
+  }
+  return results;
+}
+
+export function createWhatsAppClient(initialHandlers = {}) {
   installAudioStickerPatch(proto);
   verifyPatchSelfTest(proto);
 
   const silentLogger = pino({ level: 'silent' });
   const msgRetryCounterCache = new TtlCache({ maxEntries: 5000, ttlMs: 60 * 60 * 1000 });
   const sentMessages = new TtlCache({ maxEntries: 500, ttlMs: 60 * 60 * 1000 });
+  const sentBotMessageIds = new TtlCache({ maxEntries: 500, ttlMs: 60 * 60 * 1000 });
+  const handlers = {
+    findPendingByPollMsgId: initialHandlers.findPendingByPollMsgId || null,
+    findLatestPendingByCandidates: initialHandlers.findLatestPendingByCandidates || null,
+    onVerificationDecision: initialHandlers.onVerificationDecision || null
+  };
 
   let sock = null;
   let generation = 0;
@@ -156,6 +188,16 @@ export function createWhatsAppClient() {
         Promise.resolve()
           .then(() => saveCreds())
           .catch((err) => console.error('[WA] Falha ao salvar credenciais:', err.message));
+      });
+
+      nextSock.ev.on('messages.upsert', (event) => {
+        if (socketGen !== generation || stopped) return;
+        const list = Array.isArray(event?.messages) ? event.messages : [];
+        for (const msg of list) {
+          handleIncomingMessage(nextSock, msg).catch((err) => {
+            console.warn('[WA] Erro ao processar mensagem recebida:', err.message);
+          });
+        }
       });
 
       nextSock.ev.on('connection.update', async (update) => {
@@ -292,7 +334,144 @@ export function createWhatsAppClient() {
     throw err;
   }
 
+  async function resolveKeyPhoneAndJidCandidates(activeSock, key) {
+    const jids = [];
+    const phones = [];
+    const rawJids = [key?.remoteJid, key?.remoteJidAlt, key?.participant, key?.participantAlt];
+
+    for (const raw of rawJids) {
+      if (!raw || typeof raw !== 'string') continue;
+      if (raw.endsWith('@g.us') || raw.endsWith('@broadcast') || raw === 'status@broadcast') continue;
+      jids.push(raw);
+      try {
+        jids.push(jidNormalizedUser(raw));
+      } catch {
+        // ignore invalid JID formatting
+      }
+      if (raw.endsWith('@lid')) {
+        try {
+          const pnJid = await activeSock?.signalRepository?.lidMapping?.getPNForLID?.(raw);
+          if (pnJid) {
+            jids.push(pnJid, jidNormalizedUser(pnJid));
+            for (const d of expandBrazilPhoneDigits(extractDigitsFromJid(pnJid))) {
+              phones.push(d);
+            }
+          }
+        } catch {
+          // ignore LID lookup error
+        }
+      } else {
+        for (const d of expandBrazilPhoneDigits(extractDigitsFromJid(raw))) {
+          phones.push(d);
+        }
+      }
+    }
+
+    return {
+      jids: [...new Set(jids)],
+      phones: [...new Set(phones)]
+    };
+  }
+
+  async function handleIncomingMessage(activeSock, msg) {
+    if (!msg?.message || !msg?.key) return;
+    const remoteJid = msg.key.remoteJid || '';
+    if (remoteJid.endsWith('@g.us') || remoteJid.endsWith('@broadcast') || remoteJid === 'status@broadcast') {
+      return;
+    }
+
+    const content = normalizeMessageContent(msg.message) || msg.message;
+
+    if (content?.pollUpdateMessage) {
+      const creationKey = content.pollUpdateMessage.pollCreationMessageKey;
+      const pollMsgId = creationKey?.id;
+      const pending = handlers.findPendingByPollMsgId?.(pollMsgId);
+      if (!pending || !pending.pollEncKeyB64 || !content.pollUpdateMessage.vote) {
+        return;
+      }
+
+      let pendingLid = null;
+      try {
+        pendingLid = await activeSock?.signalRepository?.lidMapping?.getLIDForPN?.(pending.jid);
+      } catch {
+        pendingLid = null;
+      }
+      const keyCandidates = await resolveKeyPhoneAndJidCandidates(activeSock, msg.key);
+
+      const decrypted = tryDecryptVerificationVote({
+        voteEncValue: content.pollUpdateMessage.vote,
+        pollMsgId,
+        pollEncKey: Buffer.from(pending.pollEncKeyB64, 'base64'),
+        pollCreatorCandidates: [
+          pending.pollCreatorJid,
+          creationKey?.participant,
+          creationKey?.remoteJid,
+          activeSock.user?.id,
+          activeSock.user?.lid
+        ],
+        voterJidCandidates: [
+          ...keyCandidates.jids,
+          pending.jid,
+          pendingLid,
+          activeSock.user?.id,
+          activeSock.user?.lid
+        ]
+      });
+
+      if (!decrypted) {
+        console.warn(`[WA] Falha ao descriptografar voto da enquete ${pollMsgId}.`);
+        return;
+      }
+
+      const decision = classifyPollSelectedOptions(decrypted.voteMsg?.selectedOptions);
+      if (!decision) return;
+
+      await handlers.onVerificationDecision?.({
+        pending,
+        decision,
+        via: 'poll',
+        replyJid: msg.key.remoteJid || pending.jid
+      });
+      return;
+    }
+
+    if (sentBotMessageIds.get(msg.key.id)) {
+      return;
+    }
+
+    const rawText =
+      content?.conversation ||
+      content?.extendedTextMessage?.text ||
+      content?.buttonsResponseMessage?.selectedDisplayText ||
+      content?.templateButtonReplyMessage?.selectedDisplayText ||
+      '';
+    const decision = classifyTextDecision(rawText);
+    if (!decision) return;
+
+    const candidates = await resolveKeyPhoneAndJidCandidates(activeSock, msg.key);
+    const pending = handlers.findLatestPendingByCandidates?.(candidates);
+    if (!pending) return;
+
+    await handlers.onVerificationDecision?.({
+      pending,
+      decision,
+      via: 'text',
+      replyJid: msg.key.remoteJid || pending.jid
+    });
+  }
+
   return {
+    setVerificationHandlers(nextHandlers = {}) {
+      if ('findPendingByPollMsgId' in nextHandlers) {
+        handlers.findPendingByPollMsgId = nextHandlers.findPendingByPollMsgId;
+      }
+      if ('findLatestPendingByCandidates' in nextHandlers) {
+        handlers.findLatestPendingByCandidates = nextHandlers.findLatestPendingByCandidates;
+      }
+      if ('onVerificationDecision' in nextHandlers) {
+        handlers.onVerificationDecision = nextHandlers.onVerificationDecision;
+      }
+    },
     async start() {
       stopped = false;
       await connect();
@@ -371,14 +550,63 @@ export function createWhatsAppClient() {
       };
     },
 
-    async sendAudioSticker({ phone, webpBuffer, oggBuffer, durationSec, isAnimated = true, waveform }) {
+    async sendVerificationPoll({ phone, name, formattedPhone, ttlMinutes = 10 }) {
+      if (!sock || !connected) {
+        const err = new Error('WhatsApp não está conectado no momento para enviar confirmação.');
+        err.statusCode = 503;
+        throw err;
+      }
+
+      const rawJid = await resolveRecipientJid(phone);
+      const recipientJid = jidNormalizedUser(rawJid) || rawJid;
+      const safeName = String(name || '').trim().slice(0, 60) || 'Usuário';
+      const pollName =
+        `🔐 Audio Sticker Studio: "${safeName}" solicitou criar conta para ${formattedPhone}. Foi você?\n` +
+        `Toque em "${POLL_YES_OPTION}" ou "${POLL_NO_OPTION}" (ou responda SIM / NÃO em até ${ttlMinutes} min).`;
+
+      const sent = await sock.sendMessage(recipientJid, {
+        poll: {
+          name: pollName,
+          values: [POLL_YES_OPTION, POLL_NO_OPTION],
+          selectableCount: 1
+        }
+      });
+
+      const pollMsgId = sent?.key?.id;
+      const pollEncKey = sent?.message?.messageContextInfo?.messageSecret;
+      if (!pollMsgId || !pollEncKey) {
+        const err = new Error('Não foi possível obter os metadados criptográficos da enquete.');
+        err.statusCode = 500;
+        throw err;
+      }
+
+      sentMessages.set(pollMsgId, sent.message);
+
+      return {
+        recipientJid,
+        pollMsgId,
+        pollCreatorJid: sock.user?.id ? jidNormalizedUser(sock.user.id) : null,
+        pollEncKeyB64: Buffer.from(pollEncKey).toString('base64')
+      };
+    },
+
+    async sendText(jid, text) {
+      if (!sock || !connected || !jid || !text) return null;
+      const sent = await sock.sendMessage(jid, { text });
+      if (sent?.key?.id) {
+        sentBotMessageIds.set(sent.key.id, true);
+      }
+      return sent;
+    },
+
+    async sendAudioSticker({ phone, jid, webpBuffer, oggBuffer, durationSec, isAnimated = true, waveform }) {
       if (!sock || !connected) {
         const err = new Error('WhatsApp não está conectado. Escaneie o QR Code antes de enviar.');
         err.statusCode = 503;
         throw err;
       }
 
-      const recipientJid = await resolveRecipientJid(phone);
+      const recipientJid = jid || (await resolveRecipientJid(phone));
       const seconds = Math.max(1, Math.round(durationSec));
 
       const [stickerMedia, audioMedia] = await Promise.all([
