@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=4">
+  <link rel="stylesheet" href="/styles.css?v=5">
 </head>
 <body>
   <header class="topbar">
@@ -319,7 +319,7 @@
           <input id="regPasswordInput" type="password" autocomplete="new-password" minlength="6" placeholder="••••••••" required>
         </label>
         <p class="auth-helper">
-          Enviaremos uma mensagem no seu WhatsApp perguntando se foi você quem realizou o pedido com os botões <strong>Sim</strong> e <strong>Não</strong> (ou resposta SIM / NAO). Suas figurinhas irão somente para este número.
+          Enviaremos uma mensagem no seu WhatsApp perguntando se foi você quem realizou o pedido. Responda <strong>SIM</strong> para confirmar ou <strong>NAO</strong> para cancelar. Suas figurinhas irão somente para este número.
         </p>
         <p id="regError" class="auth-error hidden"></p>
         <button id="regSubmitBtn" type="submit" class="primary-btn">Enviar confirmação no WhatsApp</button>
@@ -331,7 +331,7 @@
         </p>
         <div class="pending-status-card">
           <strong id="pendingStatusTitle">Aguardando sua resposta no WhatsApp...</strong>
-          <span id="pendingStatusDesc">Abra a conversa no WhatsApp e toque em "Sim" na mensagem de confirmação (ou responda SIM).</span>
+          <span id="pendingStatusDesc">Abra a conversa no WhatsApp e responda SIM para confirmar (ou NAO para cancelar).</span>
           <span id="pendingCountdown">Tempo restante: --:--</span>
         </div>
         <p id="pendingError" class="auth-error hidden"></p>
@@ -340,6 +340,6 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=4"></script>
+  <script type="module" src="/app.js?v=5"></script>
 </body>
 </html>

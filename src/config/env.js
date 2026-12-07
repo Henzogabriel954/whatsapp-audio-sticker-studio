@@ -29,7 +29,7 @@ function parseTrustProxy(value) {
 const ALLOWED_VERIFICATION_MODES = new Set(['buttons', 'text', 'poll']);
 
 function parseVerificationMode(value) {
-  if (value === undefined || value === '') return 'poll';
+  if (value === undefined || value === '') return 'text';
   const normalized = String(value).trim().toLowerCase();
   if (!ALLOWED_VERIFICATION_MODES.has(normalized)) {
     throw new Error(

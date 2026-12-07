@@ -47,11 +47,11 @@ test('public and admin routers isolate QR, PIN auth, registration poll claim, an
     logout: async () => {},
     sendVerificationPrompt: async ({ phone }) => ({
       recipientJid: `${phone}@s.whatsapp.net`,
-      verificationMode: 'poll',
-      verificationMsgId: 'POLL_ROUTE_1',
-      pollMsgId: 'POLL_ROUTE_1',
-      pollCreatorJid: '554388339954@s.whatsapp.net',
-      pollEncKeyB64: Buffer.alloc(32, 5).toString('base64')
+      verificationMode: 'text',
+      verificationMsgId: 'TEXT_ROUTE_1',
+      pollMsgId: null,
+      pollCreatorJid: null,
+      pollEncKeyB64: null
     })
   };
 
@@ -65,10 +65,10 @@ test('public and admin routers isolate QR, PIN auth, registration poll claim, an
   );
 
   try {
-    // Public config reflects poll mode cleanly
+    // Public config reflects text mode cleanly
     const cfgRes = await fetch(`${publicSrv.baseUrl}/api/config`);
     const cfgJson = await cfgRes.json();
-    assert.equal(cfgJson.verificationMode, 'poll');
+    assert.equal(cfgJson.verificationMode, 'text');
     assert.equal(cfgJson.pollYesOption, 'Sim');
     assert.equal(cfgJson.pollNoOption, 'Não');
 
@@ -108,7 +108,7 @@ test('public and admin routers isolate QR, PIN auth, registration poll claim, an
     await store.applyVerificationDecision({
       pendingId: regData.pending.id,
       decision: 'approve',
-      via: 'poll'
+      via: 'text'
     });
 
     const claimRes = await fetch(`${publicSrv.baseUrl}/api/accounts/register-claim`, {
