@@ -89,7 +89,7 @@ const multerMiddleware = multer({
   limits: {
     fileSize: config.maxUploadBytes,
     files: 2,
-    fields: 12
+    fields: 16
   }
 }).fields([
   { name: 'visual', maxCount: 1 },

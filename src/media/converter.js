@@ -113,9 +113,17 @@ export async function probeMedia(filePath) {
   };
 }
 
-function buildStickerFilter(fit, fps) {
+export function clampPercent(value, fallback = 50) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(0, Math.min(100, num));
+}
+
+export function buildStickerFilter(fit, fps, { cropX = 50, cropY = 50 } = {}) {
   if (fit === 'cover') {
-    return `fps=${fps},scale=${STICKER_SIZE}:${STICKER_SIZE}:force_original_aspect_ratio=increase,crop=${STICKER_SIZE}:${STICKER_SIZE}`;
+    const fx = (clampPercent(cropX) / 100).toFixed(4);
+    const fy = (clampPercent(cropY) / 100).toFixed(4);
+    return `fps=${fps},scale=${STICKER_SIZE}:${STICKER_SIZE}:force_original_aspect_ratio=increase,crop=${STICKER_SIZE}:${STICKER_SIZE}:trunc((iw-ow)*${fx}):trunc((ih-oh)*${fy})`;
   }
   return `fps=${fps},format=rgba,scale=${STICKER_SIZE}:${STICKER_SIZE}:force_original_aspect_ratio=decrease,pad=${STICKER_SIZE}:${STICKER_SIZE}:(ow-iw)/2:(oh-ih)/2:color=0x00000000`;
 }
@@ -129,6 +137,8 @@ async function encodeSingleWebp({
   fps,
   quality,
   fit,
+  cropX,
+  cropY,
   metadata
 }) {
   const inputArgs = isStillImage
@@ -139,7 +149,7 @@ async function encodeSingleWebp({
     '-y',
     ...inputArgs,
     '-t', duration.toFixed(3),
-    '-vf', buildStickerFilter(fit, fps),
+    '-vf', buildStickerFilter(fit, fps, { cropX, cropY }),
     '-vcodec', 'libwebp',
     '-lossless', '0',
     '-compression_level', '4',
@@ -171,6 +181,8 @@ export async function convertToAudioSticker({
   duration,
   audioStartTime,
   fit,
+  cropX = 50,
+  cropY = 50,
   packName = '',
   packAuthor = '',
   jobDir
@@ -188,6 +200,8 @@ export async function convertToAudioSticker({
 
   const safeStart = Math.max(0, Number(startTime) || 0);
   const safeAudioStart = Math.max(0, Number(audioStartTime) || 0);
+  const safeCropX = clampPercent(cropX);
+  const safeCropY = clampPercent(cropY);
   const safeDuration = Number(duration);
   if (
     !Number.isFinite(safeDuration) ||
@@ -275,6 +289,8 @@ export async function convertToAudioSticker({
       fps: profile.fps,
       quality: profile.quality,
       fit,
+      cropX: safeCropX,
+      cropY: safeCropY,
       metadata
     });
 
@@ -341,7 +357,8 @@ export async function convertToAudioSticker({
       quality: chosenProfile.quality,
       frames: webpInfo?.frames || 1,
       animated: Boolean(webpInfo?.animated ?? true),
-      isStillSource: visualMeta.isStillImage
+      isStillSource: visualMeta.isStillImage,
+      ...(fit === 'cover' ? { cropX: safeCropX, cropY: safeCropY } : {})
     }
   };
 }

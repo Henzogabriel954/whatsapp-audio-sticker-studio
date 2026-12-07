@@ -9,6 +9,10 @@ const state = {
   audioDuration: 60,
   audioSource: 'video', // 'video' | 'upload'
   fit: 'contain',
+  cropX: 50,
+  cropY: 50,
+  mediaNaturalWidth: 0,
+  mediaNaturalHeight: 0,
   startTime: 0,
   duration: 5,
   audioStartTime: 0,
@@ -55,6 +59,15 @@ const el = {
   audioStartRange: document.getElementById('audioStartRange'),
   audioStartOut: document.getElementById('audioStartOut'),
   fitRadios: [...document.querySelectorAll('input[name="fit"]')],
+  cropControlsBox: document.getElementById('cropControlsBox'),
+  cropPresetBtns: [...document.querySelectorAll('[data-crop-x]')],
+  cropXCard: document.getElementById('cropXCard'),
+  cropYCard: document.getElementById('cropYCard'),
+  cropXRange: document.getElementById('cropXRange'),
+  cropXOut: document.getElementById('cropXOut'),
+  cropYRange: document.getElementById('cropYRange'),
+  cropYOut: document.getElementById('cropYOut'),
+  dragHint: document.getElementById('dragHint'),
   packNameInput: document.getElementById('packNameInput'),
   packAuthorInput: document.getElementById('packAuthorInput'),
   stickerFrame: document.getElementById('stickerFrame'),
@@ -186,6 +199,52 @@ function updatePreviewMute() {
   }
 }
 
+function clampPercent(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 50;
+  return Math.max(0, Math.min(100, num));
+}
+
+function applyCropPosition() {
+  state.cropX = clampPercent(state.cropX);
+  state.cropY = clampPercent(state.cropY);
+
+  const pos = `${state.cropX.toFixed(1)}% ${state.cropY.toFixed(1)}%`;
+  el.previewVideo.style.objectPosition = pos;
+  el.previewImage.style.objectPosition = pos;
+
+  const rx = Math.round(state.cropX);
+  const ry = Math.round(state.cropY);
+  el.cropXRange.value = String(rx);
+  el.cropYRange.value = String(ry);
+  el.cropXOut.textContent = `${rx}%`;
+  el.cropYOut.textContent = `${ry}%`;
+
+  el.cropPresetBtns.forEach((btn) => {
+    const bx = Number(btn.dataset.cropX);
+    const by = Number(btn.dataset.cropY);
+    btn.classList.toggle('active', rx === bx && ry === by);
+  });
+}
+
+function updateCropControlsVisibility() {
+  const isCover = state.fit === 'cover';
+  const hasMedia = Boolean(state.visualFile);
+  el.cropControlsBox.classList.toggle('hidden', !isCover);
+  el.stickerFrame.classList.toggle('has-media', hasMedia);
+  el.dragHint.classList.toggle('hidden', !(isCover && hasMedia));
+
+  const w = state.mediaNaturalWidth;
+  const h = state.mediaNaturalHeight;
+  if (w > 0 && h > 0) {
+    el.cropXCard.classList.toggle('inactive-axis', h >= w);
+    el.cropYCard.classList.toggle('inactive-axis', w >= h);
+  } else {
+    el.cropXCard.classList.remove('inactive-axis');
+    el.cropYCard.classList.remove('inactive-axis');
+  }
+}
+
 function updateClockDisplay(elapsedSec) {
   const dur = Math.max(0.5, state.duration);
   const clamped = Math.max(0, Math.min(dur, elapsedSec));
@@ -311,6 +370,9 @@ function handleVisualSelected(file) {
     el.previewVideo.classList.remove('hidden');
     el.previewVideo.src = state.visualUrl;
     el.previewVideo.onloadedmetadata = () => {
+      state.mediaNaturalWidth = el.previewVideo.videoWidth || 0;
+      state.mediaNaturalHeight = el.previewVideo.videoHeight || 0;
+      updateCropControlsVisibility();
       const total = Number.isFinite(el.previewVideo.duration) ? el.previewVideo.duration : 10;
       state.visualDuration = total;
       const maxStart = Math.max(0, Number((total - 0.5).toFixed(1)));
@@ -326,6 +388,11 @@ function handleVisualSelected(file) {
     el.previewVideo.classList.add('hidden');
     el.previewVideo.removeAttribute('src');
     el.previewImage.classList.remove('hidden');
+    el.previewImage.onload = () => {
+      state.mediaNaturalWidth = el.previewImage.naturalWidth || 0;
+      state.mediaNaturalHeight = el.previewImage.naturalHeight || 0;
+      updateCropControlsVisibility();
+    };
     el.previewImage.src = state.visualUrl;
     state.visualDuration = state.limits.maxDurationSec;
     state.startTime = 0;
@@ -333,6 +400,8 @@ function handleVisualSelected(file) {
   }
 
   updateAudioSourceUI();
+  updateCropControlsVisibility();
+  applyCropPosition();
   setFeedback(null);
 }
 
@@ -534,6 +603,8 @@ async function handleSend() {
   formData.append('duration', String(state.duration));
   formData.append('audioStartTime', String(state.audioStartTime));
   formData.append('fit', state.fit);
+  formData.append('cropX', String(Math.round(state.cropX)));
+  formData.append('cropY', String(Math.round(state.cropY)));
   formData.append('packName', el.packNameInput.value.trim());
   formData.append('packAuthor', el.packAuthorInput.value.trim());
 
@@ -581,8 +652,76 @@ function bindEvents() {
       state.fit = radio.value;
       el.stickerFrame.classList.toggle('fit-cover', state.fit === 'cover');
       el.stickerFrame.classList.toggle('fit-contain', state.fit === 'contain');
+      updateCropControlsVisibility();
+      applyCropPosition();
     });
   });
+
+  el.cropPresetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.cropX = Number(btn.dataset.cropX);
+      state.cropY = Number(btn.dataset.cropY);
+      applyCropPosition();
+    });
+  });
+
+  el.cropXRange.addEventListener('input', () => {
+    state.cropX = Number.parseFloat(el.cropXRange.value);
+    applyCropPosition();
+  });
+
+  el.cropYRange.addEventListener('input', () => {
+    state.cropY = Number.parseFloat(el.cropYRange.value);
+    applyCropPosition();
+  });
+
+  let dragSession = null;
+  el.stickerFrame.addEventListener('pointerdown', (e) => {
+    if (state.fit !== 'cover' || !state.visualFile) return;
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+
+    const rect = el.stickerFrame.getBoundingClientRect();
+    const natW = state.mediaNaturalWidth || rect.width;
+    const natH = state.mediaNaturalHeight || rect.height;
+    const scale = Math.max(rect.width / natW, rect.height / natH);
+    const overflowX = Math.max(0, natW * scale - rect.width);
+    const overflowY = Math.max(0, natH * scale - rect.height);
+
+    dragSession = {
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startCropX: state.cropX,
+      startCropY: state.cropY,
+      overflowX,
+      overflowY
+    };
+    el.stickerFrame.classList.add('dragging');
+    if (el.stickerFrame.setPointerCapture) {
+      el.stickerFrame.setPointerCapture(e.pointerId);
+    }
+  });
+
+  el.stickerFrame.addEventListener('pointermove', (e) => {
+    if (!dragSession || e.pointerId !== dragSession.pointerId) return;
+    const dx = e.clientX - dragSession.startClientX;
+    const dy = e.clientY - dragSession.startClientY;
+    if (dragSession.overflowX > 1) {
+      state.cropX = dragSession.startCropX - (dx / dragSession.overflowX) * 100;
+    }
+    if (dragSession.overflowY > 1) {
+      state.cropY = dragSession.startCropY - (dy / dragSession.overflowY) * 100;
+    }
+    applyCropPosition();
+  });
+
+  const endDrag = (e) => {
+    if (!dragSession || e.pointerId !== dragSession.pointerId) return;
+    dragSession = null;
+    el.stickerFrame.classList.remove('dragging');
+  };
+  el.stickerFrame.addEventListener('pointerup', endDrag);
+  el.stickerFrame.addEventListener('pointercancel', endDrag);
 
   el.startTimeRange.addEventListener('input', () => {
     state.startTime = Number.parseFloat(el.startTimeRange.value) || 0;
@@ -671,6 +810,8 @@ async function init() {
   bindEvents();
   updatePhoneBadge();
   updateClockDisplay(0);
+  updateCropControlsVisibility();
+  applyCropPosition();
 
   try {
     const auth = await fetchJson('/api/auth/check');

@@ -410,6 +410,76 @@ input[type="range"] {
   background: var(--wa-green);
 }
 
+.crop-controls {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-alt);
+  display: grid;
+  gap: 10px;
+}
+
+.crop-controls-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.crop-controls-head strong {
+  font-size: 0.85rem;
+}
+
+.crop-controls-head span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.crop-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset-btn {
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.preset-btn:hover {
+  border-color: var(--wa-green);
+}
+
+.preset-btn.active {
+  border-color: var(--wa-green);
+  background: var(--wa-green-soft);
+  color: var(--wa-green-hover);
+}
+
+.crop-sliders {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.crop-sliders .control-card {
+  background: var(--surface);
+}
+
+.control-card.inactive-axis {
+  opacity: 0.62;
+}
+
 .exif-details {
   margin-top: 18px;
   border-top: 1px solid var(--border);
@@ -553,6 +623,29 @@ input[type="range"] {
 
 .sticker-frame.fit-cover .preview-media {
   object-fit: cover;
+}
+
+.sticker-frame.fit-cover.has-media {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sticker-frame.fit-cover.has-media.dragging {
+  cursor: grabbing;
+}
+
+.drag-hint {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(22, 25, 29, 0.7);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+  pointer-events: none;
 }
 
 .sound-pill {
@@ -842,6 +935,7 @@ input[type="range"] {
 @media (max-width: 540px) {
   .segmented,
   .fit-selector,
+  .crop-sliders,
   .exif-grid,
   .phone-input-row {
     grid-template-columns: 1fr;

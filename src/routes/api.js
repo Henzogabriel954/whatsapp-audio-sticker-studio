@@ -168,6 +168,8 @@ export function createApiRouter({ whatsapp, ffmpegStatus }) {
         const phoneInfo = normalizeWhatsAppPhone(req.body?.phone);
         const audioSource = String(req.body?.audioSource || 'video').trim();
         const fit = String(req.body?.fit || 'contain').trim();
+        const cropX = req.body?.cropX !== undefined ? Number.parseFloat(req.body.cropX) : 50;
+        const cropY = req.body?.cropY !== undefined ? Number.parseFloat(req.body.cropY) : 50;
         const startTime = Number.parseFloat(req.body?.startTime ?? '0') || 0;
         const audioStartTime = Number.parseFloat(req.body?.audioStartTime ?? '0') || 0;
         const duration = Number.parseFloat(
@@ -193,6 +195,8 @@ export function createApiRouter({ whatsapp, ffmpegStatus }) {
           duration,
           audioStartTime,
           fit,
+          cropX,
+          cropY,
           packName,
           packAuthor,
           jobDir: req.jobDir

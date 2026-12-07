@@ -147,6 +147,36 @@
               </span>
             </label>
           </div>
+
+          <div id="cropControlsBox" class="crop-controls hidden">
+            <div class="crop-controls-head">
+              <strong>Posição do recorte 1:1</strong>
+              <span>Escolha a área ou arraste no preview</span>
+            </div>
+            <div class="crop-presets" role="group" aria-label="Atalhos de posição do recorte">
+              <button type="button" class="preset-btn" data-crop-x="50" data-crop-y="0">Topo</button>
+              <button type="button" class="preset-btn active" data-crop-x="50" data-crop-y="50">Centro</button>
+              <button type="button" class="preset-btn" data-crop-x="50" data-crop-y="100">Embaixo</button>
+              <button type="button" class="preset-btn" data-crop-x="0" data-crop-y="50">Esquerda</button>
+              <button type="button" class="preset-btn" data-crop-x="100" data-crop-y="50">Direita</button>
+            </div>
+            <div class="crop-sliders">
+              <div class="control-card" id="cropYCard">
+                <div class="control-label-row">
+                  <label for="cropYRange">Vertical (Topo ↔ Embaixo)</label>
+                  <output id="cropYOut" for="cropYRange">50%</output>
+                </div>
+                <input id="cropYRange" type="range" min="0" max="100" step="1" value="50">
+              </div>
+              <div class="control-card" id="cropXCard">
+                <div class="control-label-row">
+                  <label for="cropXRange">Horizontal (Esquerda ↔ Direita)</label>
+                  <output id="cropXOut" for="cropXRange">50%</output>
+                </div>
+                <input id="cropXRange" type="range" min="0" max="100" step="1" value="50">
+              </div>
+            </div>
+          </div>
         </div>
 
         <details class="exif-details">
@@ -184,7 +214,8 @@
               <span>Selecione uma mídia ao lado para visualizar o loop aqui</span>
             </div>
             <video id="previewVideo" class="preview-media hidden" playsinline muted></video>
-            <img id="previewImage" class="preview-media hidden" alt="Prévia da figurinha">
+            <img id="previewImage" class="preview-media hidden" alt="Prévia da figurinha" draggable="false">
+            <div id="dragHint" class="drag-hint hidden" aria-hidden="true">Arraste para enquadrar</div>
             <div id="soundIndicator" class="sound-pill hidden" aria-hidden="true">
               <span class="bar"></span><span class="bar"></span><span class="bar"></span>
               <span>Áudio</span>
