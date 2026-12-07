@@ -8,13 +8,19 @@ services:
     restart: unless-stopped
     ports:
       - "${HOST_PORT:-3090}:3000"
+      - "${ADMIN_HOST_PORT:-3091}:3001"
     environment:
       NODE_ENV: production
       PORT: "3000"
+      ADMIN_PORT: "3001"
       HOST: "0.0.0.0"
       TRUST_PROXY: "${TRUST_PROXY:-1}"
       AUTH_DIR: /app/auth
       TMP_DIR: /app/tmp
+      DATA_DIR: /app/data
+      DEFAULT_DAILY_LIMIT: "${DEFAULT_DAILY_LIMIT:-2}"
+      TZ_QUOTA: "${TZ_QUOTA:-America/Sao_Paulo}"
+      SESSION_SECRET: "${SESSION_SECRET:-}"
       REQUIRE_ACCESS_PIN: "${REQUIRE_ACCESS_PIN:-false}"
       ACCESS_PIN: "${ACCESS_PIN:-}"
       RATE_LIMIT_WINDOW_MS: "${RATE_LIMIT_WINDOW_MS:-600000}"
@@ -23,6 +29,7 @@ services:
       MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-25}"
     volumes:
       - whatsapp_auth:/app/auth
+      - whatsapp_data:/app/data
     networks:
       studio_net: {}
       nginx-proxy_default:
@@ -36,6 +43,7 @@ services:
 
 volumes:
   whatsapp_auth: {}
+  whatsapp_data: {}
 
 networks:
   studio_net:

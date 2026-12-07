@@ -17,19 +17,21 @@ export function errorHandler(err, req, res, _next) {
     });
   }
 
-  const statusCode = Number.isInteger(err?.statusCode) ? err.statusCode : 500;
+  const rawStatus = err?.statusCode ?? err?.status;
+  const statusCode = Number.isInteger(rawStatus) ? rawStatus : 500;
   if (statusCode >= 500) {
     console.error('[API ERROR]', err);
     return res.status(statusCode).json({
       ok: false,
       code: 'INTERNAL_ERROR',
-      error: 'Ocorreu um erro interno ao processar a figurinha. Tente novamente.'
+      error: 'Ocorreu um erro interno ao processar a solicitação. Tente novamente.'
     });
   }
 
   return res.status(statusCode).json({
     ok: false,
     code: err.code || 'BAD_REQUEST',
-    error: err.message || 'Requisição inválida.'
+    error: err.message || 'Requisição inválida.',
+    ...(err.details ? { details: err.details } : {})
   });
 }

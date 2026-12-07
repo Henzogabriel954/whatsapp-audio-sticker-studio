@@ -1,19 +1,28 @@
 # Audio Sticker Studio (WhatsApp)
 
-Aplicação web pessoal em **Node.js + Express + Baileys + FFmpeg** para montar, pré-visualizar em loop sincronizado e enviar **figurinhas com áudio (Audio Stickers)** para qualquer número de WhatsApp.
+Aplicação web em **Node.js + Express + Baileys + FFmpeg** com estúdio público e painel administrativo em portas separadas para montar, pré-visualizar em loop sincronizado e enviar **figurinhas com áudio (Audio Stickers)** no WhatsApp.
 
-## Recursos
+## Portas e arquitetura
 
-- **Estúdio Web com Preview ao Vivo:** upload de vídeo, GIF ou imagem, escolha entre áudio original do vídeo ou áudio separado (MP3/WAV/OGG), corte preciso de início e duração (0,5s a 10s), enquadramento **Inteiro** (`contain`) ou **Preenchido 1:1** (`cover`) e loop sincronizado em tempo real.
-- **Conversão FFmpeg:**
-  - `.webp`: `512×512`, animado em loop (`-loop 0`), redução adaptativa de FPS (10–15 fps) e qualidade (`-q:v`) para ficar abaixo de **500 KB**.
-  - `.ogg`: `libopus`, mono (`-ac 1`), `48000 Hz`, `64k`, cortado exatamente na mesma duração (em milissegundos) dos frames `ANMF` do WebP gerado.
-- **Patch Protobuf Baileys:** hook idempotente em `proto.Message.encode` (`protobufjs/minimal`) empacotando `Message -> tag 134 (FutureProofMessage) -> tag 1 (Message) -> tag 26 (StickerMessage + tag 26: AudioMessage)` e enviando via `relayMessage` mantendo `<enc mediatype="sticker">`.
-- **Segurança:** proteção opcional por `ACCESS_PIN`, headers via `helmet`, rate limit por IP em `POST /api/send-audio-sticker` e limpeza automática dos arquivos temporários.
+- **Site público (`PORT=3000` / host `3090`):**
+  - Estúdio de figurinhas com preview ao vivo (corte de tempo, áudio original/separado, enquadramento `Inteiro` ou `Preenchido 1:1` arrastável).
+  - Cadastro de usuário com confirmação real no WhatsApp via enquete **"Sim, sou eu" / "Não fui eu"** (ou resposta `SIM`/`NÃO`).
+  - Limite diário padrão de **2 figurinhas/dia** por conta (`America/Sao_Paulo`, redefinido à meia-noite).
+  - Destino travado exclusivamente no número verificado da conta autenticada.
+- **Painel administrativo isolado (`ADMIN_PORT=3001` / host `3091`):**
+  - Protegido por `ACCESS_PIN` (`REQUIRE_ACCESS_PIN=true`).
+  - Pareamento do bot WhatsApp (QR Code, reconectar e desconectar).
+  - Gestão de contas: alterar limite diário individual, zerar uso de hoje, bloquear/ativar e excluir contas, além de acompanhar verificações pendentes e histórico.
+
+## Conversão e envio Baileys
+
+- `.webp`: `512×512`, animado em loop (`-loop 0`), redução adaptativa de FPS (10–15 fps) e qualidade (`-q:v`) para permanecer abaixo de **500 KB**.
+- `.ogg`: `libopus`, mono (`-ac 1`), `48000 Hz`, `64k`, cortado na mesma duração em milissegundos dos frames `ANMF` do WebP.
+- Patch idempotente em `proto.Message.encode` (`protobufjs/minimal`): `Message -> tag 134 -> tag 1 -> tag 26 (StickerMessage + tag 26: AudioMessage)`.
 
 ## Como rodar localmente
 
-Pré-requisitos: **Node.js >= 20** (recomendado 22 LTS) e **FFmpeg / FFprobe** (com `libwebp` e `libopus`) no `PATH`.
+Pré-requisitos: **Node.js >= 20** (recomendado 22 LTS) e **FFmpeg / FFprobe** (`libwebp` + `libopus`) no `PATH`.
 
 ```bash
 cp .env.example .env
@@ -21,16 +30,17 @@ npm install
 npm start
 ```
 
-Acesse `http://localhost:3000` (ou `http://localhost:3000/api/qr`) e escaneie o QR Code com o WhatsApp (**Aparelhos conectados > Conectar aparelho**). A sessão fica salva em `./auth`.
+- Estúdio público: `http://localhost:3000`
+- Painel administrativo (QR e contas): `http://localhost:3001`
 
-## Como rodar com Docker / Portainer
+## Docker / Portainer
 
 ```bash
 docker compose up -d --build
 ```
 
-- A sessão do WhatsApp persiste no volume nomeado `whatsapp_auth` montado em `/app/auth`.
-- Para ativar PIN obrigatório de acesso, defina `REQUIRE_ACCESS_PIN=true` e `ACCESS_PIN=<seu-pin>` nas variáveis de ambiente da stack no Portainer.
+- Sessão do WhatsApp persiste em `whatsapp_auth` (`/app/auth`) e contas/cotas em `whatsapp_data` (`/app/data`).
+- Configure `REQUIRE_ACCESS_PIN=true` e `ACCESS_PIN=<seu-pin>` nas variáveis de ambiente da stack no Portainer.
 
 ## Validação no WhatsApp
 
