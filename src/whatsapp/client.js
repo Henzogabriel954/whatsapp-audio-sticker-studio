@@ -633,7 +633,7 @@ export function createWhatsAppClient(initialHandlers = {}) {
       }
 
       if (mode === 'poll') {
-        const pollName = `${VERIFICATION_TEXT}\n(Ou responda SIM / NAO em até ${ttlMinutes} min)`;
+        const pollName = VERIFICATION_TEXT;
         const sent = await sock.sendMessage(recipientJid, {
           poll: {
             name: pollName,
