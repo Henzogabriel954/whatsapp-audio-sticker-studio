@@ -9,8 +9,9 @@ import express from 'express';
 if (!globalThis.crypto) {
   globalThis.crypto = webcrypto;
 }
-process.env.REQUIRE_ACCESS_PIN = 'true';
-process.env.ACCESS_PIN = 'UNIT-TEST-PIN-999';
+process.env.REQUIRE_ADMIN_AUTH = 'true';
+process.env.ADMIN_EMAIL = 'admin@test.local';
+process.env.ADMIN_PASSWORD = 'UnitTestAdminPassword123';
 
 const { errorHandler } = await import('../src/middleware/errorHandler.js');
 const { createAdminApiRouter } = await import('../src/routes/adminApi.js');
@@ -35,7 +36,7 @@ function startTestApp(mountPath, router) {
   });
 }
 
-test('public and admin routers isolate QR, PIN auth, registration poll claim, and account routes', async () => {
+test('public and admin routers isolate QR, admin email/password auth, registration claim, and account routes', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'sticker-routes-test-'));
   const store = createStore({ dataDir: dir, defaultDailyLimit: 2 });
   await store.init();
@@ -80,17 +81,24 @@ test('public and admin routers isolate QR, PIN auth, registration poll claim, an
     const unauthSend = await fetch(`${publicSrv.baseUrl}/api/send-audio-sticker`, { method: 'POST' });
     assert.equal(unauthSend.status, 401);
 
-    // Admin site must enforce ACCESS_PIN
+    // Admin site must enforce email/password auth
     const unauthAdmin = await fetch(`${adminSrv.baseUrl}/api/admin/overview`);
     assert.equal(unauthAdmin.status, 401);
 
-    const verifyPin = await fetch(`${adminSrv.baseUrl}/api/admin/auth/verify`, {
+    const wrongAdminLogin = await fetch(`${adminSrv.baseUrl}/api/admin/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pin: 'UNIT-TEST-PIN-999' })
+      body: JSON.stringify({ email: 'admin@test.local', password: 'wrong-password' })
     });
-    assert.equal(verifyPin.status, 200);
-    const adminCookie = verifyPin.headers.get('set-cookie').split(';')[0];
+    assert.equal(wrongAdminLogin.status, 401);
+
+    const validAdminLogin = await fetch(`${adminSrv.baseUrl}/api/admin/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'ADMIN@TEST.LOCAL', password: 'UnitTestAdminPassword123' })
+    });
+    assert.equal(validAdminLogin.status, 200);
+    const adminCookie = validAdminLogin.headers.get('set-cookie').split(';')[0];
 
     // User registration + simulated WhatsApp Poll approval + browser claim
     const regRes = await fetch(`${publicSrv.baseUrl}/api/accounts/register-start`, {

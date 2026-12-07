@@ -40,12 +40,16 @@ function parseVerificationMode(value) {
 }
 
 export function loadConfig(env = process.env) {
-  const requireAccessPin = String(env.REQUIRE_ACCESS_PIN ?? 'false').toLowerCase() === 'true';
-  const accessPin = String(env.ACCESS_PIN ?? '').trim();
+  const adminEmail = String(env.ADMIN_EMAIL ?? '').trim().toLowerCase();
+  const adminPassword = String(env.ADMIN_PASSWORD ?? '');
+  const requireAdminAuthRaw = String(env.REQUIRE_ADMIN_AUTH ?? '').trim();
+  const requireAdminAuth = requireAdminAuthRaw
+    ? requireAdminAuthRaw.toLowerCase() === 'true'
+    : Boolean(adminEmail || adminPassword);
 
-  if (requireAccessPin && !accessPin) {
+  if (requireAdminAuth && (!adminEmail || !adminPassword)) {
     throw new Error(
-      'REQUIRE_ACCESS_PIN=true exige que ACCESS_PIN esteja definido com um valor não vazio.'
+      'REQUIRE_ADMIN_AUTH=true exige que ADMIN_EMAIL e ADMIN_PASSWORD estejam definidos.'
     );
   }
 
@@ -88,8 +92,9 @@ export function loadConfig(env = process.env) {
     phoneRejectionBlockMs: parseInteger(env.PHONE_REJECTION_BLOCK_MS, 30 * 60 * 1000, { min: 60_000 }),
     verificationMessageMode: parseVerificationMode(env.VERIFICATION_MESSAGE_MODE),
     sessionSecret: String(env.SESSION_SECRET ?? '').trim(),
-    requireAccessPin,
-    accessPin
+    requireAdminAuth,
+    adminEmail,
+    adminPassword
   });
 }
 

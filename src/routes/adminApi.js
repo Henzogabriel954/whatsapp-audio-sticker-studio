@@ -5,9 +5,9 @@ import {
   isAdminAuthenticated,
   requireAdminAuth,
   setAdminSessionCookie,
-  verifyPinValue
+  verifyAdminCredentials
 } from '../middleware/accessControl.js';
-import { pinVerifyLimiter } from '../middleware/rateLimit.js';
+import { adminLoginLimiter } from '../middleware/rateLimit.js';
 
 export function createAdminApiRouter({ whatsapp, ffmpegStatus, store }) {
   const router = express.Router();
@@ -22,31 +22,34 @@ export function createAdminApiRouter({ whatsapp, ffmpegStatus, store }) {
   });
 
   router.get('/auth/check', (req, res) => {
+    const authenticated = isAdminAuthenticated(req);
     res.json({
       ok: true,
-      pinRequired: config.requireAccessPin,
-      authenticated: isAdminAuthenticated(req)
+      authRequired: config.requireAdminAuth,
+      authenticated,
+      adminEmail: authenticated && config.requireAdminAuth ? config.adminEmail : null
     });
   });
 
-  router.post('/auth/verify', pinVerifyLimiter, express.json(), (req, res) => {
-    if (!config.requireAccessPin) {
+  router.post('/auth/login', adminLoginLimiter, express.json(), (req, res) => {
+    if (!config.requireAdminAuth) {
       res.json({ ok: true, authenticated: true });
       return;
     }
 
-    const pin = String(req.body?.pin ?? '');
-    if (!verifyPinValue(pin)) {
+    const email = String(req.body?.email ?? '');
+    const password = String(req.body?.password ?? '');
+    if (!verifyAdminCredentials(email, password)) {
       res.status(401).json({
         ok: false,
-        code: 'INVALID_PIN',
-        error: 'PIN administrativo incorreto.'
+        code: 'INVALID_ADMIN_CREDENTIALS',
+        error: 'E-mail ou senha administrativos incorretos.'
       });
       return;
     }
 
-    setAdminSessionCookie(req, res);
-    res.json({ ok: true, authenticated: true });
+    setAdminSessionCookie(req, res, config.adminEmail);
+    res.json({ ok: true, authenticated: true, adminEmail: config.adminEmail });
   });
 
   router.post('/auth/logout', (req, res) => {

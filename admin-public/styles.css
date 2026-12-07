@@ -443,14 +443,27 @@ button:disabled {
   color: var(--muted);
 }
 
+.modal-field {
+  display: grid;
+  gap: 5px;
+}
+
+.modal-field span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
 .modal-card input {
   width: 100%;
   padding: 10px 12px;
   border-radius: 10px;
   border: 1px solid var(--border);
+  font: inherit;
+  font-size: 0.9rem;
 }
 
-.pin-error {
+.login-error {
   margin: 0;
   font-size: 0.82rem;
   color: var(--red);

@@ -19,15 +19,17 @@ const el = {
   pendingBody: document.getElementById('pendingBody'),
   auditList: document.getElementById('auditList'),
   adminToast: document.getElementById('adminToast'),
-  pinOverlay: document.getElementById('pinOverlay'),
-  pinForm: document.getElementById('pinForm'),
-  pinInput: document.getElementById('pinInput'),
-  pinError: document.getElementById('pinError')
+  adminLoginOverlay: document.getElementById('adminLoginOverlay'),
+  adminLoginForm: document.getElementById('adminLoginForm'),
+  adminEmailInput: document.getElementById('adminEmailInput'),
+  adminPasswordInput: document.getElementById('adminPasswordInput'),
+  adminLoginError: document.getElementById('adminLoginError'),
+  adminLoginSubmitBtn: document.getElementById('adminLoginSubmitBtn')
 };
 
 let pollTimer = null;
 let toastTimer = null;
-let pinRequired = false;
+let authRequired = false;
 
 function showToast(message, isError = false) {
   if (toastTimer) clearTimeout(toastTimer);
@@ -64,19 +66,19 @@ function formatDateTime(ts) {
   }
 }
 
-function showPinOverlay() {
+function showLoginOverlay() {
   if (pollTimer) {
     clearInterval(pollTimer);
     pollTimer = null;
   }
   el.adminMain.classList.add('hidden');
-  el.pinOverlay.classList.remove('hidden');
-  el.pinInput.focus();
+  el.adminLoginOverlay.classList.remove('hidden');
+  el.adminEmailInput.focus();
 }
 
-function hidePinOverlay() {
-  el.pinOverlay.classList.add('hidden');
-  el.pinError.classList.add('hidden');
+function hideLoginOverlay() {
+  el.adminLoginOverlay.classList.add('hidden');
+  el.adminLoginError.classList.add('hidden');
   el.adminMain.classList.remove('hidden');
 }
 
@@ -309,7 +311,7 @@ async function refreshOverview() {
     renderAuditLogs(overview.auditLogs);
   } catch (err) {
     if (err.status === 401) {
-      showPinOverlay();
+      showLoginOverlay();
       return;
     }
     showToast(err.message, true);
@@ -431,27 +433,33 @@ function bindEvents() {
 
   el.adminLogoutBtn.addEventListener('click', async () => {
     await fetchAdminJson('/api/admin/auth/logout', { method: 'POST' }).catch(() => {});
-    if (pinRequired) {
-      showPinOverlay();
+    if (authRequired) {
+      showLoginOverlay();
     }
   });
 
-  el.pinForm.addEventListener('submit', async (e) => {
+  el.adminLoginForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    el.pinError.classList.add('hidden');
+    el.adminLoginError.classList.add('hidden');
+    el.adminLoginSubmitBtn.disabled = true;
     try {
-      await fetchAdminJson('/api/admin/auth/verify', {
+      await fetchAdminJson('/api/admin/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin: el.pinInput.value })
+        body: JSON.stringify({
+          email: el.adminEmailInput.value.trim(),
+          password: el.adminPasswordInput.value
+        })
       });
-      el.pinInput.value = '';
-      hidePinOverlay();
+      el.adminPasswordInput.value = '';
+      hideLoginOverlay();
       el.adminLogoutBtn.classList.remove('hidden');
       startPolling();
     } catch (err) {
-      el.pinError.textContent = err.message || 'PIN inválido.';
-      el.pinError.classList.remove('hidden');
+      el.adminLoginError.textContent = err.message || 'Credenciais inválidas.';
+      el.adminLoginError.classList.remove('hidden');
+    } finally {
+      el.adminLoginSubmitBtn.disabled = false;
     }
   });
 }
@@ -460,16 +468,16 @@ async function init() {
   bindEvents();
   try {
     const auth = await fetchAdminJson('/api/admin/auth/check');
-    pinRequired = Boolean(auth.pinRequired);
-    el.adminLogoutBtn.classList.toggle('hidden', !pinRequired);
-    if (auth.pinRequired && !auth.authenticated) {
-      showPinOverlay();
+    authRequired = Boolean(auth.authRequired);
+    el.adminLogoutBtn.classList.toggle('hidden', !authRequired);
+    if (auth.authRequired && !auth.authenticated) {
+      showLoginOverlay();
       return;
     }
   } catch {
     // ignore check error and proceed to overview which enforces auth
   }
-  hidePinOverlay();
+  hideLoginOverlay();
   startPolling();
 }
 

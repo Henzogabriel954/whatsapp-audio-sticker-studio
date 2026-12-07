@@ -22,11 +22,11 @@ export const sendStickerLimiter = createLimiter({
   error: 'Muitos envios seguidos deste IP. Aguarde alguns minutos antes de enviar novas figurinhas.'
 });
 
-export const pinVerifyLimiter = createLimiter({
+export const adminLoginLimiter = createLimiter({
   windowMs: 15 * 60 * 1000,
   limit: 12,
   code: 'RATE_LIMITED',
-  error: 'Muitas tentativas de PIN incorreto. Aguarde 15 minutos.'
+  error: 'Muitas tentativas de login administrativo incorretas. Aguarde 15 minutos.'
 });
 
 export const registerLimiter = createLimiter({

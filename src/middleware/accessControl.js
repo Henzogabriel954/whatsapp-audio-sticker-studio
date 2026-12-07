@@ -15,9 +15,10 @@ const ADMIN_SESSION_MAX_AGE_SEC = 12 * 60 * 60;
 const USER_SESSION_MAX_AGE_SEC = 7 * 24 * 60 * 60;
 
 function getAdminSigningSecret() {
+  const baseSecret = config.sessionSecret || `${config.adminEmail}:${config.adminPassword}` || 'open-admin-mode';
   return crypto
     .createHmac('sha256', 'audio-sticker-studio-admin-session-v1')
-    .update(config.accessPin || 'open-admin-mode')
+    .update(baseSecret)
     .digest('hex');
 }
 
@@ -25,18 +26,19 @@ function isHttpsRequest(req) {
   return Boolean(req.secure || req.get('x-forwarded-proto') === 'https');
 }
 
-export function verifyPinValue(candidate) {
-  if (!config.requireAccessPin) return true;
-  if (typeof candidate !== 'string' || !candidate.trim()) return false;
-  return constantTimeMatch(candidate.trim(), config.accessPin);
+export function verifyAdminCredentials(email, password) {
+  if (!config.requireAdminAuth) return true;
+  if (typeof email !== 'string' || typeof password !== 'string') return false;
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !password) return false;
+  return (
+    constantTimeMatch(normalizedEmail, config.adminEmail) &&
+    constantTimeMatch(password, config.adminPassword)
+  );
 }
 
 export function isAdminAuthenticated(req) {
-  if (!config.requireAccessPin) return true;
-  const headerPin = req.get('x-access-pin');
-  if (headerPin && verifyPinValue(headerPin)) {
-    return true;
-  }
+  if (!config.requireAdminAuth) return true;
   const cookies = parseCookies(req.get('cookie'));
   const decoded = verifySignedToken(cookies[ADMIN_COOKIE_NAME], {
     scope: 'admin',
@@ -45,10 +47,10 @@ export function isAdminAuthenticated(req) {
   return Boolean(decoded);
 }
 
-export function setAdminSessionCookie(req, res) {
+export function setAdminSessionCookie(req, res, email = config.adminEmail) {
   const token = createSignedToken({
     scope: 'admin',
-    sub: 'admin',
+    sub: email || 'admin',
     maxAgeSec: ADMIN_SESSION_MAX_AGE_SEC,
     secret: getAdminSigningSecret()
   });
@@ -82,8 +84,8 @@ export function requireAdminAuth(req, res, next) {
   }
   res.status(401).json({
     ok: false,
-    code: 'ADMIN_PIN_REQUIRED',
-    error: 'Informe o PIN de administrador para acessar o painel.'
+    code: 'ADMIN_AUTH_REQUIRED',
+    error: 'Informe e-mail e senha de administrador para acessar o painel.'
   });
 }
 

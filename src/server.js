@@ -145,7 +145,7 @@ async function bootstrap() {
 
   const adminServer = adminApp.listen(config.adminPort, config.host, () => {
     console.log(
-      `[ADMIN] Painel administrativo ouvindo em http://${config.host}:${config.adminPort} (PIN=${config.requireAccessPin ? 'ativo' : 'desativado'})`
+      `[ADMIN] Painel administrativo ouvindo em http://${config.host}:${config.adminPort} (auth=${config.requireAdminAuth ? 'ativo' : 'desativado'})`
     );
   });
 

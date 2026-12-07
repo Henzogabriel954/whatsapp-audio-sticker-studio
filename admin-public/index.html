@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=3">
+  <link rel="stylesheet" href="/styles.css?v=4">
 </head>
 <body>
   <header class="topbar">
@@ -142,17 +142,24 @@
     <div id="adminToast" class="toast hidden" role="status" aria-live="polite"></div>
   </main>
 
-  <div id="pinOverlay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+  <div id="adminLoginOverlay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
     <div class="modal-backdrop"></div>
-    <form id="pinForm" class="modal-card">
-      <h2 id="pinTitle">Acesso Administrativo</h2>
-      <p class="modal-desc">Informe o PIN configurado para gerenciar a sessão WhatsApp, contas e limites.</p>
-      <input id="pinInput" type="password" autocomplete="current-password" placeholder="PIN administrativo" required>
-      <p id="pinError" class="pin-error hidden"></p>
-      <button type="submit" class="primary-btn">Entrar no painel</button>
+    <form id="adminLoginForm" class="modal-card">
+      <h2 id="adminLoginTitle">Acesso Administrativo</h2>
+      <p class="modal-desc">Entre com seu e-mail e senha de administrador para gerenciar a sessão WhatsApp, contas e limites.</p>
+      <label class="modal-field">
+        <span>E-mail</span>
+        <input id="adminEmailInput" type="email" autocomplete="username" placeholder="admin@exemplo.com" required>
+      </label>
+      <label class="modal-field">
+        <span>Senha</span>
+        <input id="adminPasswordInput" type="password" autocomplete="current-password" placeholder="Sua senha" required>
+      </label>
+      <p id="adminLoginError" class="login-error hidden"></p>
+      <button id="adminLoginSubmitBtn" type="submit" class="primary-btn">Entrar no painel</button>
     </form>
   </div>
 
-  <script type="module" src="/app.js?v=3"></script>
+  <script type="module" src="/app.js?v=4"></script>
 </body>
 </html>
