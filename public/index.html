@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audio Sticker Studio — WhatsApp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/>
+            <circle cx="18" cy="16" r="3"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">Audio Sticker Studio</span>
+          <span class="brand-subtitle">Figurinhas 512×512 sincronizadas com áudio Opus</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="openQrBtn" type="button" class="status-pill" data-phase="connecting">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusText">Verificando WhatsApp...</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="studio-layout">
+    <section class="panel composer-panel" aria-label="Composição da figurinha">
+      <form id="stickerForm" novalidate>
+        <div class="field-group">
+          <div class="field-header">
+            <label for="visualInput" class="field-title">1. Mídia visual</label>
+            <span class="field-hint">MP4, WebM, MOV, GIF, PNG, JPG ou WebP</span>
+          </div>
+          <label id="visualDropzone" class="dropzone" for="visualInput">
+            <input id="visualInput" name="visual" type="file" accept="video/*,image/*,.gif,.webp" class="sr-only">
+            <div id="visualEmpty" class="dropzone-empty">
+              <span class="dropzone-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="3"/>
+                  <path d="m10 8 6 4-6 4V8Z"/>
+                </svg>
+              </span>
+              <strong>Clique ou arraste um vídeo, GIF ou imagem</strong>
+              <span>Limite de upload: <span id="maxUploadLabel">25</span> MB</span>
+            </div>
+            <div id="visualSelected" class="file-chip hidden">
+              <div class="file-chip-meta">
+                <strong id="visualFileName">arquivo.mp4</strong>
+                <span id="visualFileDetails">0 MB</span>
+              </div>
+              <span class="file-chip-action">Trocar</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="field-group">
+          <div class="field-header">
+            <span class="field-title">2. Origem do áudio</span>
+          </div>
+          <div class="segmented" role="radiogroup" aria-label="Origem do áudio">
+            <label class="seg-option">
+              <input type="radio" name="audioSource" value="video" checked>
+              <span>Áudio original do vídeo</span>
+            </label>
+            <label class="seg-option">
+              <input type="radio" name="audioSource" value="upload">
+              <span>Áudio separado (MP3/WAV/OGG)</span>
+            </label>
+          </div>
+          <p id="audioSourceHint" class="field-note hidden"></p>
+
+          <div id="externalAudioBox" class="sub-box hidden">
+            <label class="dropzone compact" for="audioInput">
+              <input id="audioInput" name="audio" type="file" accept="audio/*,.mp3,.wav,.ogg,.opus,.m4a" class="sr-only">
+              <div id="audioEmpty" class="dropzone-empty compact">
+                <strong>Selecionar arquivo de áudio (MP3, WAV, OGG)</strong>
+              </div>
+              <div id="audioSelected" class="file-chip hidden">
+                <div class="file-chip-meta">
+                  <strong id="audioFileName">som.mp3</strong>
+                  <span id="audioFileDetails">0 KB</span>
+                </div>
+                <span class="file-chip-action">Trocar</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-header">
+            <span class="field-title">3. Corte de tempo e enquadramento</span>
+          </div>
+
+          <div class="controls-grid">
+            <div class="control-card" id="visualStartCard">
+              <div class="control-label-row">
+                <label for="startTimeRange">Início do vídeo</label>
+                <output id="startTimeOut" for="startTimeRange">0.0 s</output>
+              </div>
+              <input id="startTimeRange" type="range" min="0" max="60" step="0.1" value="0">
+            </div>
+
+            <div class="control-card">
+              <div class="control-label-row">
+                <label for="durationRange">Duração do loop</label>
+                <output id="durationOut" for="durationRange">5.0 s</output>
+              </div>
+              <input id="durationRange" type="range" min="0.5" max="10" step="0.1" value="5">
+            </div>
+
+            <div class="control-card hidden" id="audioStartCard">
+              <div class="control-label-row">
+                <label for="audioStartRange">Início do áudio separado</label>
+                <output id="audioStartOut" for="audioStartRange">0.0 s</output>
+              </div>
+              <input id="audioStartRange" type="range" min="0" max="60" step="0.1" value="0">
+            </div>
+          </div>
+
+          <div class="fit-selector" role="radiogroup" aria-label="Enquadramento 512x512">
+            <label class="fit-card">
+              <input type="radio" name="fit" value="contain" checked>
+              <span class="fit-thumb fit-contain" aria-hidden="true"><span></span></span>
+              <span>
+                <strong>Inteiro</strong>
+                <small>Mantém proporção com fundo transparente</small>
+              </span>
+            </label>
+            <label class="fit-card">
+              <input type="radio" name="fit" value="cover">
+              <span class="fit-thumb fit-cover" aria-hidden="true"><span></span></span>
+              <span>
+                <strong>Preenchido 1:1</strong>
+                <small>Preenche todo o quadrado 512×512</small>
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <details class="exif-details">
+          <summary>Metadados opcionais do pacote (EXIF)</summary>
+          <div class="exif-grid">
+            <label class="text-field">
+              <span>Nome do pack</span>
+              <input id="packNameInput" name="packName" type="text" maxlength="64" placeholder="Ex: Figurinhas do Estúdio">
+            </label>
+            <label class="text-field">
+              <span>Autor</span>
+              <input id="packAuthorInput" name="packAuthor" type="text" maxlength="64" placeholder="Ex: Seu Nome">
+            </label>
+          </div>
+        </details>
+      </form>
+    </section>
+
+    <section class="panel stage-panel" aria-label="Pré-visualização sincronizada e envio">
+      <div class="stage-header">
+        <div>
+          <h2>Preview sincronizado ao vivo</h2>
+          <p>Simulação em loop exato do corte antes da conversão WebP + Opus.</p>
+        </div>
+        <div class="stage-controls">
+          <button id="playPauseBtn" type="button" class="icon-btn" disabled>Reproduzir</button>
+          <button id="muteBtn" type="button" class="icon-btn" disabled>Som ativo</button>
+        </div>
+      </div>
+
+      <div class="whatsapp-canvas">
+        <div class="sticker-bubble">
+          <div id="stickerFrame" class="sticker-frame fit-contain">
+            <div id="previewPlaceholder" class="preview-placeholder">
+              <span>Selecione uma mídia ao lado para visualizar o loop aqui</span>
+            </div>
+            <video id="previewVideo" class="preview-media hidden" playsinline muted></video>
+            <img id="previewImage" class="preview-media hidden" alt="Prévia da figurinha">
+            <div id="soundIndicator" class="sound-pill hidden" aria-hidden="true">
+              <span class="bar"></span><span class="bar"></span><span class="bar"></span>
+              <span>Áudio</span>
+            </div>
+          </div>
+          <div class="bubble-footer">
+            <div class="loop-track" aria-hidden="true">
+              <div id="loopProgress" class="loop-progress"></div>
+            </div>
+            <div class="bubble-meta">
+              <span id="loopClock">0.0s / 5.0s</span>
+              <span>512×512 · &lt;500 KB</span>
+            </div>
+          </div>
+        </div>
+        <audio id="previewAudio" class="hidden"></audio>
+      </div>
+
+      <div class="send-box">
+        <label class="phone-field">
+          <span class="field-title">4. Número do WhatsApp de destino</span>
+          <div class="phone-input-row">
+            <input
+              id="phoneInput"
+              type="tel"
+              inputmode="numeric"
+              autocomplete="tel"
+              placeholder="DDD + número (ex: 43999999999)"
+            >
+            <span id="normalizedBadge" class="normalized-badge">55 + DDD + número</span>
+          </div>
+        </label>
+
+        <button id="sendBtn" type="button" class="primary-btn">
+          Gerar e Enviar
+        </button>
+
+        <div id="feedbackBox" class="feedback hidden" role="status" aria-live="polite"></div>
+
+        <p class="mobile-note">
+          <strong>Nota de teste:</strong> o WhatsApp Web costuma não reproduzir som em figurinhas. Valide abrindo a figurinha recebida no app mobile (Android ou iOS).
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal QR Code / Sessão WhatsApp -->
+  <div id="qrModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-backdrop" id="qrBackdrop"></div>
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="qrModalTitle">Conexão WhatsApp</h3>
+        <button id="closeQrBtn" type="button" class="close-btn" aria-label="Fechar">×</button>
+      </div>
+      <div id="qrModalBody" class="modal-body">
+        <p class="modal-desc">Carregando estado da sessão...</p>
+      </div>
+      <div class="modal-foot">
+        <a href="/api/qr" target="_blank" rel="noopener" class="ghost-link">Abrir /api/qr em nova aba</a>
+        <div class="modal-foot-btns">
+          <button id="reconnectBtn" type="button" class="secondary-btn">Gerar novo QR</button>
+          <button id="logoutWaBtn" type="button" class="danger-btn hidden">Desconectar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overlay de PIN (quando ACCESS_PIN está ativo) -->
+  <div id="pinOverlay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <div class="modal-backdrop"></div>
+    <form id="pinForm" class="modal-card pin-card">
+      <h3 id="pinTitle">Acesso protegido</h3>
+      <p class="modal-desc">Digite o PIN configurado para liberar o estúdio e o pareamento do WhatsApp.</p>
+      <input id="pinInput" type="password" autocomplete="current-password" placeholder="PIN de acesso" required>
+      <p id="pinError" class="pin-error hidden"></p>
+      <button type="submit" class="primary-btn">Entrar</button>
+    </form>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

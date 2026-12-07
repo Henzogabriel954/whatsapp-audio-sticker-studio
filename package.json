@@ -1,0 +1,35 @@
+{
+  "name": "whatsapp-audio-sticker-studio",
+  "version": "1.0.0",
+  "description": "Personal web studio to create, preview, and send WhatsApp Audio Stickers with Node.js, Express, Baileys, and FFmpeg",
+  "main": "src/server.js",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "keywords": [
+    "whatsapp",
+    "audio-sticker",
+    "baileys",
+    "ffmpeg",
+    "webp",
+    "opus",
+    "docker"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.0.2",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.1.0",
+    "multer": "^2.1.1",
+    "pino": "^9.6.0",
+    "protobufjs": "^7.5.6",
+    "qrcode": "^1.5.4"
+  }
+}

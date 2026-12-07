@@ -1,0 +1,9 @@
+node_modules/
+.git/
+.env
+auth/
+tmp/
+*.log
+.DS_Store
+test/
+README.md

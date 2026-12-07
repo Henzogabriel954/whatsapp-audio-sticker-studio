@@ -1,0 +1,43 @@
+services:
+  audio-sticker-studio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: audio-sticker-studio
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3090}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOST: "0.0.0.0"
+      TRUST_PROXY: "${TRUST_PROXY:-1}"
+      AUTH_DIR: /app/auth
+      TMP_DIR: /app/tmp
+      REQUIRE_ACCESS_PIN: "${REQUIRE_ACCESS_PIN:-false}"
+      ACCESS_PIN: "${ACCESS_PIN:-}"
+      RATE_LIMIT_WINDOW_MS: "${RATE_LIMIT_WINDOW_MS:-600000}"
+      RATE_LIMIT_MAX: "${RATE_LIMIT_MAX:-10}"
+      MAX_DURATION_SEC: "${MAX_DURATION_SEC:-10}"
+      MAX_UPLOAD_MB: "${MAX_UPLOAD_MB:-25}"
+    volumes:
+      - whatsapp_auth:/app/auth
+    networks:
+      studio_net: {}
+      nginx-proxy_default:
+        aliases:
+          - audio-sticker-studio
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1G
+
+volumes:
+  whatsapp_auth: {}
+
+networks:
+  studio_net:
+    driver: bridge
+  nginx-proxy_default:
+    external: true
