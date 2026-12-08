@@ -1,10 +1,8 @@
-node_modules/
-.git/
+node_modules
+backend-rs/target
+auth
+data
+tmp
 .env
-auth/
-tmp/
-data/
+.git
 *.log
-.DS_Store
-test/
-README.md
