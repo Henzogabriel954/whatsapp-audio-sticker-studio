@@ -3,163 +3,357 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HStick Admin</title>
+  <title>HStick Admin — Console Operacional</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=5">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
           </svg>
         </div>
-        <div>
-          <span class="brand-title">HStick Admin</span>
-          <span class="brand-subtitle">Painel isolado · QR WhatsApp, contas e cota diária</span>
+        <div class="brand-copy">
+          <div class="brand-title-row">
+            <span class="brand-title">HStick</span>
+            <span class="admin-badge">Admin</span>
+          </div>
+          <span class="brand-subtitle">Console operacional · WhatsApp, cotas e proteção anti-spam</span>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <div id="waStatusBadge" class="status-pill" data-phase="connecting">
+        <div id="waStatusBadge" class="status-pill" data-phase="connecting" aria-live="polite">
           <span class="status-dot" aria-hidden="true"></span>
-          <span id="waStatusText">Carregando...</span>
+          <span id="waStatusText">Verificando...</span>
         </div>
-        <button id="refreshBtn" type="button" class="secondary-btn">Atualizar</button>
-        <button id="adminLogoutBtn" type="button" class="danger-btn hidden">Sair</button>
+        <button id="refreshBtn" type="button" class="btn btn-secondary">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+          <span>Atualizar</span>
+        </button>
+        <button id="adminLogoutBtn" type="button" class="btn btn-danger hidden">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          <span>Sair</span>
+        </button>
       </div>
     </div>
   </header>
 
   <main id="adminMain" class="admin-layout hidden">
-    <section class="summary-grid" aria-label="Resumo geral">
-      <article class="kpi-card">
-        <span class="kpi-label">Contas cadastradas</span>
-        <strong id="kpiTotalAccounts" class="kpi-value">0</strong>
-        <span id="kpiAccountSplit" class="kpi-sub">0 ativas · 0 bloqueadas</span>
+    <!-- 4-Column KPI Strip -->
+    <section class="kpi-strip" aria-label="Indicadores operacionais">
+      <article class="kpi-card" id="kpiWaCard" data-tone="amber">
+        <div class="kpi-top">
+          <span class="kpi-label">Status WhatsApp</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+            </svg>
+          </span>
+        </div>
+        <strong id="kpiWaState" class="kpi-value">Conectando</strong>
+        <span id="kpiWaPhone" class="kpi-sub mono">Aguardando sessão</span>
       </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Aguardando WhatsApp</span>
-        <strong id="kpiPending" class="kpi-value">0</strong>
-        <span class="kpi-sub">Confirmações pendentes</span>
+
+      <article class="kpi-card" data-tone="emerald">
+        <div class="kpi-top">
+          <span class="kpi-label">Contas Ativas</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </span>
+        </div>
+        <strong id="kpiActiveAccounts" class="kpi-value mono">0</strong>
+        <span id="kpiAccountsMeta" class="kpi-sub">0 total · 0 pendentes</span>
       </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Figurinhas hoje</span>
-        <strong id="kpiSentToday" class="kpi-value">0</strong>
-        <span id="kpiLimitInfo" class="kpi-sub">Padrão: 2 / dia</span>
+
+      <article class="kpi-card" data-tone="neutral">
+        <div class="kpi-top">
+          <span class="kpi-label">Figurinhas Hoje / Fila FFmpeg</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </span>
+        </div>
+        <strong id="kpiSentToday" class="kpi-value mono">0</strong>
+        <span id="kpiQueueSummary" class="kpi-sub mono">Fila: 0/0 ativas · 0 na fila</span>
       </article>
-      <article class="kpi-card">
-        <span class="kpi-label">Total histórico</span>
-        <strong id="kpiTotalSent" class="kpi-value">0</strong>
-        <span id="kpiFfmpegState" class="kpi-sub">FFmpeg pronto</span>
+
+      <article class="kpi-card" id="kpiSecurityCard" data-tone="neutral">
+        <div class="kpi-top">
+          <span class="kpi-label">Proteção Anti-Spam</span>
+          <span class="kpi-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <line x1="12" y1="8" x2="12" y2="12"/>
+              <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+          </span>
+        </div>
+        <strong id="kpiActiveBans" class="kpi-value mono">0</strong>
+        <span id="kpiBlockedRequests" class="kpi-sub">0 IPs banidos · 0 bloqueios</span>
       </article>
     </section>
 
-    <section class="panel wa-panel">
-      <div class="panel-head">
-        <div>
-          <h2>Sessão do WhatsApp (Bot remetente)</h2>
-          <p id="waDetailText">Verificando estado da conexão...</p>
-        </div>
-        <div class="btn-row">
-          <button id="reconnectBtn" type="button" class="secondary-btn">Gerar novo QR / Reconectar</button>
-          <button id="logoutWaBtn" type="button" class="danger-btn hidden">Desconectar aparelho</button>
-        </div>
-      </div>
-      <div id="qrBox" class="qr-box hidden"></div>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head">
-        <div>
-          <h2>Contas de usuários</h2>
-          <p>Cada conta gera figurinhas exclusivamente para o próprio número verificado no WhatsApp.</p>
-        </div>
-      </div>
-      <div class="table-wrap">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Usuário</th>
-              <th>WhatsApp verificado</th>
-              <th>Uso hoje</th>
-              <th>Total</th>
-              <th>Status</th>
-              <th>Limite / dia</th>
-              <th>Ações</th>
-            </tr>
-          </thead>
-          <tbody id="accountsBody">
-            <tr><td colspan="7" class="empty-cell">Nenhuma conta verificada ainda.</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="grid-two">
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Verificações pendentes</h2>
-            <p>Solicitações aguardando resposta (SIM / NAO) no WhatsApp.</p>
+    <!-- 2-Column Main Workspace -->
+    <div class="workspace-grid">
+      <!-- Left Column: Accounts & Pending -->
+      <div class="workspace-main">
+        <section class="panel" aria-labelledby="accountsHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="accountsHeading">Contas &amp; Cotas</h2>
+              <p id="accountsSubtitle">Controle de contas verificadas, limite diário e sessões ativas.</p>
+            </div>
+            <div class="panel-controls">
+              <div class="search-wrap">
+                <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8"/>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input id="accountSearchInput" type="search" class="field-input search-input" placeholder="Buscar por nome ou telefone..." aria-label="Buscar contas por nome ou telefone">
+              </div>
+              <select id="accountStatusFilter" class="field-input filter-select" aria-label="Filtrar por status">
+                <option value="all">Todos os status</option>
+                <option value="active">Ativas</option>
+                <option value="blocked">Suspensas</option>
+              </select>
+            </div>
           </div>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>Número</th>
-                <th>Estado</th>
-                <th>Expira</th>
-                <th>Ação</th>
-              </tr>
-            </thead>
-            <tbody id="pendingBody">
-              <tr><td colspan="5" class="empty-cell">Nenhuma verificação pendente.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
 
-      <section class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Atividade recente</h2>
-            <p>Últimos cadastros, recusas, envios e ações administrativas.</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Usuário</th>
+                  <th>Status</th>
+                  <th>Cota hoje</th>
+                  <th>Limite / dia</th>
+                  <th>Ações</th>
+                </tr>
+              </thead>
+              <tbody id="accountsBody">
+                <tr><td colspan="5" class="empty-cell">Nenhuma conta verificada ainda.</td></tr>
+              </tbody>
+            </table>
           </div>
-        </div>
-        <ul id="auditList" class="audit-list">
-          <li class="empty-cell">Nenhum evento registrado ainda.</li>
-        </ul>
-      </section>
-    </section>
+        </section>
+
+        <section class="panel" aria-labelledby="pendingHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="pendingHeading">Cadastros Pendentes</h2>
+              <p>Solicitações aguardando resposta de confirmação no WhatsApp.</p>
+            </div>
+            <span id="pendingCountBadge" class="count-pill mono">0</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nome</th>
+                  <th>Número</th>
+                  <th>Estado</th>
+                  <th>Expira em</th>
+                  <th>Ação</th>
+                </tr>
+              </thead>
+              <tbody id="pendingBody">
+                <tr><td colspan="5" class="empty-cell">Nenhum cadastro pendente no momento.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Column: WhatsApp QR, Security & Queue, Audit -->
+      <aside class="workspace-side">
+        <section class="panel" aria-labelledby="waHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="waHeading">Conexão WhatsApp &amp; QR Code</h2>
+              <p id="waDetailText">Verificando estado da conexão...</p>
+            </div>
+          </div>
+
+          <div id="qrBox" class="qr-box hidden"></div>
+
+          <div class="btn-row wa-actions">
+            <button id="reconnectBtn" type="button" class="btn btn-secondary">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"/>
+                <polyline points="1 20 1 14 7 14"/>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+              </svg>
+              <span>Reconectar</span>
+            </button>
+            <button id="logoutWaBtn" type="button" class="btn btn-danger hidden">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>
+                <line x1="12" y1="2" x2="12" y2="12"/>
+              </svg>
+              <span>Desconectar</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="securityHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="securityHeading">Segurança, Anti-Spam &amp; Fila</h2>
+              <p id="ffmpegDetailText">Monitoramento FFmpeg, bloqueios de IP e eventos.</p>
+            </div>
+          </div>
+
+          <!-- FFmpeg Queue Metrics -->
+          <div class="subblock">
+            <div class="subblock-head">
+              <h3>Fila de processamento FFmpeg</h3>
+              <span id="queueHealthBadge" class="badge neutral">Pronto</span>
+            </div>
+            <div class="queue-grid">
+              <div class="metric-tile">
+                <span class="metric-label">Em execução</span>
+                <strong id="queueActiveVal" class="metric-val mono">0 / 0</strong>
+              </div>
+              <div class="metric-tile">
+                <span class="metric-label">Na fila</span>
+                <strong id="queueQueuedVal" class="metric-val mono">0 / 0</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Active IP Bans -->
+          <div class="subblock">
+            <div class="subblock-head">
+              <h3>IPs banidos ativos</h3>
+              <span id="bansCountBadge" class="count-pill mono">0</span>
+            </div>
+            <ul id="activeBansList" class="compact-list">
+              <li class="empty-item">Nenhum IP banido no momento.</li>
+            </ul>
+          </div>
+
+          <!-- Manual IP Ban Form -->
+          <div class="subblock">
+            <div class="subblock-head">
+              <h3>Banir IP manualmente</h3>
+            </div>
+            <form id="manualBanForm" class="ban-form">
+              <div class="ban-form-row">
+                <label class="field-group">
+                  <span class="field-label">Endereço IP</span>
+                  <input id="banIpInput" type="text" class="field-input mono" placeholder="Ex: 192.168.1.40" required>
+                </label>
+                <label class="field-group ban-duration-field">
+                  <span class="field-label">Duração (seg)</span>
+                  <input id="banDurationInput" type="number" class="field-input mono" min="30" max="604800" value="3600" required>
+                </label>
+              </div>
+              <div class="ban-form-row">
+                <label class="field-group">
+                  <span class="field-label">Motivo</span>
+                  <input id="banReasonInput" type="text" class="field-input" placeholder="Ex: Abuso de requisições" maxlength="140">
+                </label>
+                <button id="banSubmitBtn" type="submit" class="btn btn-danger ban-submit-btn">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+                  </svg>
+                  <span>Banir IP</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Recent Security Events -->
+          <div class="subblock">
+            <div class="subblock-head">
+              <h3>Eventos de segurança recentes</h3>
+            </div>
+            <ul id="securityEventsList" class="compact-list feed-scroll">
+              <li class="empty-item">Nenhum evento de segurança recente.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="auditHeading">
+          <div class="panel-head">
+            <div>
+              <h2 id="auditHeading">Auditoria Recente</h2>
+              <p>Últimos cadastros, envios e ações administrativas.</p>
+            </div>
+          </div>
+          <ul id="auditList" class="compact-list feed-scroll">
+            <li class="empty-item">Nenhum evento registrado ainda.</li>
+          </ul>
+        </section>
+      </aside>
+    </div>
 
     <div id="adminToast" class="toast hidden" role="status" aria-live="polite"></div>
   </main>
 
-  <div id="adminLoginOverlay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
+  <!-- Admin Login Overlay -->
+  <div id="adminAuthOverlay" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="adminLoginTitle">
     <div class="modal-backdrop"></div>
-    <form id="adminLoginForm" class="modal-card">
-      <h2 id="adminLoginTitle">Acesso Administrativo</h2>
-      <p class="modal-desc">Entre com seu e-mail e senha de administrador para gerenciar a sessão WhatsApp, contas e limites.</p>
-      <label class="modal-field">
-        <span>E-mail</span>
-        <input id="adminEmailInput" type="email" autocomplete="username" placeholder="admin@exemplo.com" required>
+    <form id="adminLoginForm" class="modal-card" novalidate>
+      <div class="modal-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+        </div>
+        <div>
+          <h2 id="adminLoginTitle">Acesso Administrativo</h2>
+          <p class="modal-desc">Entre para gerenciar a sessão WhatsApp, contas e segurança.</p>
+        </div>
+      </div>
+
+      <input type="text" name="website" id="adminHoneypotInput" class="sr-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+      <label class="field-group">
+        <span class="field-label">E-mail administrativo</span>
+        <input id="adminEmailInput" type="email" class="field-input" autocomplete="username" placeholder="gabrielhenzo316@gmail.com" required>
       </label>
-      <label class="modal-field">
-        <span>Senha</span>
-        <input id="adminPasswordInput" type="password" autocomplete="current-password" placeholder="Sua senha" required>
+
+      <label class="field-group">
+        <span class="field-label">Senha</span>
+        <input id="adminPasswordInput" type="password" class="field-input" autocomplete="current-password" placeholder="Sua senha de administrador" required>
       </label>
-      <p id="adminLoginError" class="login-error hidden"></p>
-      <button id="adminLoginSubmitBtn" type="submit" class="primary-btn">Entrar no painel</button>
+
+      <p id="adminLoginError" class="login-error hidden" role="alert"></p>
+
+      <button id="adminLoginSubmitBtn" type="submit" class="btn btn-primary btn-full">
+        <span>Entrar no painel</span>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"/>
+          <polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </button>
     </form>
   </div>
 
-  <script type="module" src="/app.js?v=4"></script>
+  <script type="module" src="/app.js?v=5"></script>
 </body>
 </html>

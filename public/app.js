@@ -19,6 +19,9 @@ const state = {
   playing: false,
   muted: false,
   rafId: null,
+  demoPlaying: true,
+  demoRafId: null,
+  demoStartPerf: 0,
   limits: {
     minDurationSec: 0.5,
     maxDurationSec: 10,
@@ -32,6 +35,7 @@ const state = {
   },
   account: null,
   authTab: 'login',
+  formLoadedAt: Date.now(),
   pendingReg: null
 };
 
@@ -48,6 +52,11 @@ const el = {
   landingView: document.getElementById('landingView'),
   studioView: document.getElementById('studioView'),
   landingDailyLimit: document.getElementById('landingDailyLimit'),
+  demoPlayBtn: document.getElementById('demoPlayBtn'),
+  demoPlayIcon: document.getElementById('demoPlayIcon'),
+  demoWaveform: document.getElementById('demoWaveform'),
+  demoProgressBar: document.getElementById('demoProgressBar'),
+  demoClock: document.getElementById('demoClock'),
   accountPill: document.getElementById('accountPill'),
   accountLabel: document.getElementById('accountLabel'),
   logoutAccountBtn: document.getElementById('logoutAccountBtn'),
@@ -61,7 +70,9 @@ const el = {
   visualFileDetails: document.getElementById('visualFileDetails'),
   audioSourceRadios: [...document.querySelectorAll('input[name="audioSource"]')],
   audioSourceHint: document.getElementById('audioSourceHint'),
+  videoAudioInfo: document.getElementById('videoAudioInfo'),
   externalAudioBox: document.getElementById('externalAudioBox'),
+  audioDropzone: document.getElementById('audioDropzone'),
   audioInput: document.getElementById('audioInput'),
   audioEmpty: document.getElementById('audioEmpty'),
   audioSelected: document.getElementById('audioSelected'),
@@ -97,6 +108,9 @@ const el = {
   muteBtn: document.getElementById('muteBtn'),
   loopProgress: document.getElementById('loopProgress'),
   loopClock: document.getElementById('loopClock'),
+  stageFileBadge: document.getElementById('stageFileBadge'),
+  stageDurationBadge: document.getElementById('stageDurationBadge'),
+  stageAudioBadge: document.getElementById('stageAudioBadge'),
   authGateCard: document.getElementById('authGateCard'),
   openAuthInlineBtn: document.getElementById('openAuthInlineBtn'),
   destinationCard: document.getElementById('destinationCard'),
@@ -104,6 +118,7 @@ const el = {
   lockedDestName: document.getElementById('lockedDestName'),
   destQuotaBadge: document.getElementById('destQuotaBadge'),
   sendBtn: document.getElementById('sendBtn'),
+  sendBtnLabel: document.getElementById('sendBtnLabel'),
   feedbackBox: document.getElementById('feedbackBox'),
   authModal: document.getElementById('authModal'),
   authBackdrop: document.getElementById('authBackdrop'),
@@ -112,11 +127,13 @@ const el = {
   tabLoginBtn: document.getElementById('tabLoginBtn'),
   tabRegisterBtn: document.getElementById('tabRegisterBtn'),
   loginForm: document.getElementById('loginForm'),
+  loginWebsiteTrap: document.getElementById('loginWebsiteTrap'),
   loginPhoneInput: document.getElementById('loginPhoneInput'),
   loginPasswordInput: document.getElementById('loginPasswordInput'),
   loginError: document.getElementById('loginError'),
   loginSubmitBtn: document.getElementById('loginSubmitBtn'),
   registerForm: document.getElementById('registerForm'),
+  regWebsiteTrap: document.getElementById('regWebsiteTrap'),
   regNameInput: document.getElementById('regNameInput'),
   regPhoneInput: document.getElementById('regPhoneInput'),
   regNormalizedBadge: document.getElementById('regNormalizedBadge'),
@@ -142,14 +159,121 @@ function formatBytes(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-function setFeedback(kind, htmlText) {
+function setSendButtonLabel(text) {
+  if (el.sendBtnLabel) {
+    el.sendBtnLabel.textContent = text;
+  } else {
+    el.sendBtn.textContent = text;
+  }
+}
+
+function setFeedback(kind, text) {
   if (!kind) {
     el.feedbackBox.className = 'feedback hidden';
     el.feedbackBox.textContent = '';
     return;
   }
   el.feedbackBox.className = `feedback ${kind}`;
-  el.feedbackBox.textContent = htmlText;
+  el.feedbackBox.textContent = text;
+}
+
+function formatRetryWait(seconds) {
+  const sec = Number(seconds);
+  if (!Number.isFinite(sec) || sec <= 0) return '';
+  const rounded = Math.ceil(sec);
+  return `${rounded}s`;
+}
+
+function formatApiError(err, fallback) {
+  const wait = formatRetryWait(err?.retryAfter);
+  if (err?.status === 429) {
+    if (err.code === 'IP_BANNED') {
+      return wait
+        ? `Acesso temporariamente bloqueado por excesso de tentativas. Aguarde ${wait} antes de tentar novamente.`
+        : 'Acesso temporariamente bloqueado por excesso de tentativas. Aguarde alguns instantes.';
+    }
+    return wait
+      ? `Muitas requisições seguidas. Aguarde ${wait} e tente novamente.`
+      : (err.message || 'Muitas requisições seguidas. Aguarde alguns segundos e tente novamente.');
+  }
+  if (err?.status === 503 || err?.code === 'QUEUE_FULL') {
+    return wait
+      ? `A fila de conversão está cheia no momento. Tente novamente em ${wait}.`
+      : (err.message || 'A fila de conversão está cheia no momento. Tente novamente em instantes.');
+  }
+  return err?.message || fallback;
+}
+
+function updateStageBadges() {
+  if (el.stageFileBadge) {
+    if (!state.visualFile) {
+      el.stageFileBadge.textContent = 'Sem mídia';
+    } else {
+      const kindLabel = state.visualKind === 'video' ? 'Vídeo' : 'Imagem/GIF';
+      el.stageFileBadge.textContent = `${kindLabel} · ${formatBytes(state.visualFile.size)}`;
+    }
+  }
+  if (el.stageDurationBadge) {
+    el.stageDurationBadge.textContent = `Loop ${state.duration.toFixed(1)}s`;
+  }
+  if (el.stageAudioBadge) {
+    if (state.audioSource === 'upload') {
+      el.stageAudioBadge.textContent = state.audioFile
+        ? `Áudio · ${formatBytes(state.audioFile.size)}`
+        : 'Áudio pendente';
+    } else {
+      el.stageAudioBadge.textContent = 'Áudio do vídeo';
+    }
+  }
+}
+
+/* Landing Interactive Stage Demo */
+function renderDemoPlayIcon(isPlaying) {
+  if (!el.demoPlayIcon) return;
+  el.demoPlayIcon.innerHTML = isPlaying
+    ? '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>'
+    : '<polygon points="6 4 20 12 6 20 6 4"/>';
+}
+
+function stopLandingDemo() {
+  if (state.demoRafId) {
+    cancelAnimationFrame(state.demoRafId);
+    state.demoRafId = null;
+  }
+  if (el.demoWaveform) el.demoWaveform.classList.remove('playing');
+  if (el.demoPlayBtn) el.demoPlayBtn.setAttribute('aria-pressed', 'false');
+  renderDemoPlayIcon(false);
+}
+
+function tickLandingDemo(now) {
+  if (!state.demoPlaying || el.landingView.classList.contains('hidden')) {
+    state.demoRafId = null;
+    return;
+  }
+  const durationSec = 5.0;
+  const elapsed = ((now - state.demoStartPerf) / 1000) % durationSec;
+  const pct = (elapsed / durationSec) * 100;
+  if (el.demoProgressBar) el.demoProgressBar.style.width = `${pct.toFixed(1)}%`;
+  if (el.demoClock) el.demoClock.textContent = `${elapsed.toFixed(1)}s / ${durationSec.toFixed(1)}s`;
+  state.demoRafId = requestAnimationFrame(tickLandingDemo);
+}
+
+function startLandingDemo() {
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced) {
+    state.demoPlaying = false;
+    stopLandingDemo();
+    if (el.demoProgressBar) el.demoProgressBar.style.width = '42%';
+    if (el.demoClock) el.demoClock.textContent = '2.1s / 5.0s';
+    return;
+  }
+  state.demoPlaying = true;
+  state.demoStartPerf = performance.now();
+  if (el.demoWaveform) el.demoWaveform.classList.add('playing');
+  if (el.demoPlayBtn) el.demoPlayBtn.setAttribute('aria-pressed', 'true');
+  renderDemoPlayIcon(true);
+  if (state.demoRafId) cancelAnimationFrame(state.demoRafId);
+  state.demoRafId = requestAnimationFrame(tickLandingDemo);
 }
 
 function normalizePhonePreview(raw) {
@@ -216,12 +340,16 @@ function updateAudioSourceUI() {
   }
 
   const isUpload = state.audioSource === 'upload';
+  if (el.videoAudioInfo) {
+    el.videoAudioInfo.classList.toggle('hidden', isUpload);
+  }
   el.externalAudioBox.classList.toggle('hidden', !isUpload);
   el.audioStartCard.classList.toggle('hidden', !isUpload);
   el.visualStartCard.classList.toggle('hidden', state.visualKind === 'image');
 
   el.soundIndicator.classList.toggle('hidden', !state.visualFile || !activeAudioReady());
   updatePreviewMute();
+  updateStageBadges();
 }
 
 function updatePreviewMute() {
@@ -446,6 +574,7 @@ function handleVisualSelected(file) {
   updateAudioSourceUI();
   updateCropControlsVisibility();
   applyCropPosition();
+  updateStageBadges();
   setFeedback(null);
 }
 
@@ -475,10 +604,13 @@ function handleAudioSelected(file) {
   };
 
   updateAudioSourceUI();
+  updateStageBadges();
   setFeedback(null);
 }
 
 function setupDropzone(dropzoneEl, inputEl, onFile) {
+  if (!dropzoneEl || !inputEl) return;
+
   inputEl.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
     if (file) onFile(file);
@@ -509,9 +641,9 @@ function updateStatusPill(status) {
   el.waStatusBadge.dataset.phase = state.whatsapp.phase || 'connecting';
 
   if (state.whatsapp.connected) {
-    el.statusText.textContent = 'Bot WhatsApp ativo';
+    el.statusText.textContent = 'WhatsApp ativo';
   } else if (state.whatsapp.phase === 'qr' || state.whatsapp.phase === 'qr_expired') {
-    el.statusText.textContent = 'Bot offline (admin precisa ler QR)';
+    el.statusText.textContent = 'Bot offline (QR pendente)';
   } else {
     el.statusText.textContent = 'Conectando WhatsApp...';
   }
@@ -534,26 +666,31 @@ function updateAccountUI(account) {
     if (state.playing) {
       stopLoopPlayback();
     }
-    el.sendBtn.textContent = 'Gerar e Enviar';
+    if (state.demoPlaying && !state.demoRafId) {
+      startLandingDemo();
+    }
+    setSendButtonLabel('Enviar figurinha com áudio');
     el.sendBtn.disabled = false;
     return;
   }
 
+  stopLandingDemo();
+
   const { used, limit, remaining } = state.account.quota;
-  el.accountLabel.textContent = `${state.account.name} · ${state.account.formattedPhone}`;
-  el.quotaPill.textContent = `Hoje: ${used} / ${limit}`;
+  el.accountLabel.textContent = state.account.name;
+  el.quotaPill.textContent = `${used}/${limit} hoje`;
   el.quotaPill.classList.toggle('exhausted', remaining <= 0);
 
   el.lockedDestPhone.textContent = state.account.formattedPhone;
   el.lockedDestName.textContent = `${state.account.name} · figurinhas enviadas somente para este número`;
-  el.destQuotaBadge.textContent = `${used} / ${limit} hoje`;
+  el.destQuotaBadge.textContent = `${used}/${limit} hoje`;
   el.destQuotaBadge.classList.toggle('exhausted', remaining <= 0);
 
   if (remaining <= 0) {
-    el.sendBtn.textContent = `Limite diário atingido (${used}/${limit})`;
+    setSendButtonLabel(`Limite diário atingido (${used}/${limit})`);
     el.sendBtn.disabled = true;
   } else {
-    el.sendBtn.textContent = `Gerar e Enviar (${remaining} restante${remaining === 1 ? '' : 's'})`;
+    setSendButtonLabel(`Enviar figurinha com áudio (${remaining} restante${remaining === 1 ? '' : 's'})`);
     el.sendBtn.disabled = false;
   }
 }
@@ -562,9 +699,17 @@ async function fetchJson(url, options = {}) {
   const res = await fetch(url, { credentials: 'same-origin', ...options });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    const retryHeader = res.headers.get('Retry-After');
+    const parsedHeader = retryHeader ? Number.parseInt(retryHeader, 10) : NaN;
+    const retryAfter = Number.isFinite(parsedHeader)
+      ? parsedHeader
+      : (Number.isFinite(Number(data.retryAfterSec))
+        ? Number(data.retryAfterSec)
+        : (Number.isFinite(Number(data.retryAfter)) ? Number(data.retryAfter) : null));
     const err = new Error(data.error || `Erro HTTP ${res.status}`);
     err.status = res.status;
     err.code = data.code;
+    err.retryAfter = retryAfter;
     throw err;
   }
   return data;
@@ -604,8 +749,11 @@ async function refreshSessionAndStatus() {
 
 function setAuthTab(tab) {
   state.authTab = tab;
+  state.formLoadedAt = Date.now();
   el.tabLoginBtn.classList.toggle('active', tab === 'login');
   el.tabRegisterBtn.classList.toggle('active', tab === 'register');
+  el.tabLoginBtn.setAttribute('aria-selected', String(tab === 'login'));
+  el.tabRegisterBtn.setAttribute('aria-selected', String(tab === 'register'));
   el.loginForm.classList.toggle('hidden', tab !== 'login');
   el.registerForm.classList.toggle('hidden', tab !== 'register');
   el.pendingBox.classList.add('hidden');
@@ -717,7 +865,7 @@ async function pollPendingOnce() {
       savePendingToStorage(null);
       setAuthTab('register');
     } else {
-      el.pendingError.textContent = err.message;
+      el.pendingError.textContent = formatApiError(err, 'Erro ao verificar confirmação.');
       el.pendingError.classList.remove('hidden');
     }
   }
@@ -732,6 +880,7 @@ function startPendingPolling(pendingData) {
 }
 
 function openAuthModal(tab = 'login') {
+  state.formLoadedAt = Date.now();
   el.authModal.classList.remove('hidden');
   if (state.pendingReg) {
     startPendingPolling(state.pendingReg);
@@ -788,7 +937,7 @@ async function handleSend() {
   formData.append('packAuthor', el.packAuthorInput.value.trim());
 
   el.sendBtn.disabled = true;
-  el.sendBtn.textContent = 'Convertendo e enviando...';
+  setSendButtonLabel('Convertendo e enviando...');
   setFeedback('info', 'Convertendo WebP (< 500 KB) + OGG Opus sincronizado e enviando para o WhatsApp...');
 
   try {
@@ -815,20 +964,33 @@ async function handleSend() {
     } else {
       refreshSessionAndStatus();
     }
-    setFeedback('err', err.message || 'Erro ao gerar ou enviar a figurinha.');
+    setFeedback('err', formatApiError(err, 'Erro ao gerar ou enviar a figurinha.'));
   } finally {
     el.sendBtn.disabled = Boolean(state.account && state.account.quota.remaining <= 0);
     if (!state.account || state.account.quota.remaining > 0) {
-      el.sendBtn.textContent = state.account
-        ? `Gerar e Enviar (${state.account.quota.remaining} restante${state.account.quota.remaining === 1 ? '' : 's'})`
-        : 'Gerar e Enviar';
+      setSendButtonLabel(
+        state.account
+          ? `Enviar figurinha com áudio (${state.account.quota.remaining} restante${state.account.quota.remaining === 1 ? '' : 's'})`
+          : 'Enviar figurinha com áudio'
+      );
     }
   }
 }
 
 function bindEvents() {
   setupDropzone(el.visualDropzone, el.visualInput, handleVisualSelected);
-  setupDropzone(el.externalAudioBox, el.audioInput, handleAudioSelected);
+  setupDropzone(el.audioDropzone || el.externalAudioBox, el.audioInput, handleAudioSelected);
+
+  if (el.demoPlayBtn) {
+    el.demoPlayBtn.addEventListener('click', () => {
+      if (state.demoPlaying) {
+        state.demoPlaying = false;
+        stopLandingDemo();
+      } else {
+        startLandingDemo();
+      }
+    });
+  }
 
   el.audioSourceRadios.forEach((radio) => {
     radio.addEventListener('change', () => {
@@ -880,8 +1042,6 @@ function bindEvents() {
     const overflowX = Math.max(0, natW * scale - rect.width);
     const overflowY = Math.max(0, natH * scale - rect.height);
 
-    if (overflowX < 1 && overflowY < 1) return;
-
     dragSession = {
       pointerId: e.pointerId,
       startClientX: e.clientX,
@@ -892,10 +1052,8 @@ function bindEvents() {
       overflowY
     };
     el.stickerFrame.classList.add('dragging');
-    try {
+    if (el.stickerFrame.setPointerCapture) {
       el.stickerFrame.setPointerCapture(e.pointerId);
-    } catch {
-      // ignore if not supported
     }
   });
 
@@ -930,6 +1088,7 @@ function bindEvents() {
     state.duration = Number.parseFloat(el.durationRange.value) || 5;
     el.durationOut.textContent = `${state.duration.toFixed(1)} s`;
     updateClockDisplay(0);
+    updateStageBadges();
     if (state.visualFile) resetPreviewPositions();
   });
 
@@ -970,6 +1129,12 @@ function bindEvents() {
   el.tabRegisterBtn.addEventListener('click', () => setAuthTab('register'));
   el.regPhoneInput.addEventListener('input', updatePhoneBadge);
 
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !el.authModal.classList.contains('hidden')) {
+      closeAuthModal();
+    }
+  });
+
   el.logoutAccountBtn.addEventListener('click', async () => {
     await fetchJson('/api/accounts/logout', { method: 'POST' }).catch(() => {});
     updateAccountUI(null);
@@ -986,7 +1151,9 @@ function bindEvents() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           phone: el.loginPhoneInput.value.trim(),
-          password: el.loginPasswordInput.value
+          password: el.loginPasswordInput.value,
+          website: el.loginWebsiteTrap ? el.loginWebsiteTrap.value : '',
+          formLoadedAt: state.formLoadedAt
         })
       });
       el.loginPasswordInput.value = '';
@@ -994,7 +1161,7 @@ function bindEvents() {
       closeAuthModal();
       setFeedback('ok', `Bem-vindo(a), ${res.account.name}! Destino travado em ${res.account.formattedPhone}.`);
     } catch (err) {
-      el.loginError.textContent = err.message || 'Falha no login.';
+      el.loginError.textContent = formatApiError(err, 'Falha no login.');
       el.loginError.classList.remove('hidden');
     } finally {
       el.loginSubmitBtn.disabled = false;
@@ -1013,7 +1180,9 @@ function bindEvents() {
         body: JSON.stringify({
           name: el.regNameInput.value.trim(),
           phone: el.regPhoneInput.value.trim(),
-          password: el.regPasswordInput.value
+          password: el.regPasswordInput.value,
+          website: el.regWebsiteTrap ? el.regWebsiteTrap.value : '',
+          formLoadedAt: state.formLoadedAt
         })
       });
       el.regPasswordInput.value = '';
@@ -1024,7 +1193,7 @@ function bindEvents() {
         expiresAt: res.pending.expiresAt
       });
     } catch (err) {
-      el.regError.textContent = err.message || 'Erro ao iniciar cadastro.';
+      el.regError.textContent = formatApiError(err, 'Erro ao iniciar cadastro.');
       el.regError.classList.remove('hidden');
     } finally {
       el.regSubmitBtn.disabled = false;
@@ -1045,6 +1214,8 @@ async function init() {
   updateClockDisplay(0);
   updateCropControlsVisibility();
   applyCropPosition();
+  updateStageBadges();
+  startLandingDemo();
 
   try {
     const saved = sessionStorage.getItem(PENDING_STORAGE_KEY);

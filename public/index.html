@@ -3,38 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HStick — Figurinhas com Áudio</title>
+  <meta name="theme-color" content="#090D12">
+  <title>HStick — Estúdio de Figurinhas com Áudio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=6">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=7">
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 18V5l12-2v13"/>
-            <circle cx="6" cy="18" r="3"/>
-            <circle cx="18" cy="16" r="3"/>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4"/>
+            <path d="M9 15V9l7-1.5V13"/>
+            <circle cx="7.5" cy="15.5" r="1.5"/>
+            <circle cx="14.5" cy="13.5" r="1.5"/>
           </svg>
         </div>
-        <div>
+        <div class="brand-text">
           <span class="brand-title">HStick</span>
-          <span class="brand-subtitle">Figurinhas 512×512 sincronizadas com áudio Opus</span>
+          <span class="brand-subtitle">Estúdio 512×512 · WebP + Opus</span>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <div id="waStatusBadge" class="status-pill" data-phase="connecting">
+        <div id="waStatusBadge" class="status-pill" data-phase="connecting" role="status" aria-live="polite">
           <span class="status-dot" aria-hidden="true"></span>
           <span id="statusText">Verificando serviço...</span>
         </div>
-        <span id="quotaPill" class="quota-pill hidden">Hoje: 0 / 2</span>
-        <button id="openLoginBtn" type="button" class="secondary-btn topbar-btn">Entrar</button>
-        <button id="openRegisterBtn" type="button" class="account-btn">Criar conta</button>
+        <span id="quotaPill" class="quota-pill hidden">0/2 hoje</span>
+        <button id="openLoginBtn" type="button" class="btn-secondary topbar-btn">Entrar</button>
+        <button id="openRegisterBtn" type="button" class="btn-primary topbar-btn">Criar conta</button>
         <div id="accountPill" class="account-pill hidden">
+          <span class="account-avatar" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+          </span>
           <span id="accountLabel">Conta</span>
           <button id="logoutAccountBtn" type="button" class="account-logout-btn">Sair</button>
         </div>
@@ -42,169 +50,314 @@
     </div>
   </header>
 
-  <section id="landingView" class="landing-layout" aria-label="Apresentação e demonstrações do HStick">
-    <div class="landing-hero panel">
+  <section id="landingView" class="landing-layout" aria-label="Apresentação do HStick">
+    <div class="landing-hero">
       <div class="landing-copy">
-        <span class="landing-eyebrow">HStick · Figurinhas com áudio</span>
-        <h1>Transforme vídeos, GIFs e imagens em figurinhas com áudio no WhatsApp</h1>
-        <p class="landing-lead">
-          Recorte 1:1 com prévia sincronizada ao vivo, áudio original do vídeo ou arquivo MP3/WAV/OGG separado e entrega direta no seu WhatsApp verificado.
-        </p>
-        <div class="landing-cta">
-          <button id="heroLoginBtn" type="button" class="secondary-btn landing-btn">Entrar</button>
-          <button id="heroRegisterBtn" type="button" class="primary-btn landing-btn">Criar conta</button>
+        <div class="hero-status-line">
+          <span class="hero-tag">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M2 10v3"/>
+              <path d="M6 6v11"/>
+              <path d="M10 3v18"/>
+              <path d="M14 8v7"/>
+              <path d="M18 5v13"/>
+              <path d="M22 10v3"/>
+            </svg>
+            Sincronização WebP + Opus
+          </span>
+          <span class="hero-spec mono">512×512 · &lt;500 KB</span>
         </div>
+
+        <h1>Figurinhas animadas com áudio direto no seu WhatsApp</h1>
+
+        <p class="landing-lead">
+          Recorte vídeos, GIFs ou imagens em 1:1 com prévia sincronizada ao vivo, mantenha o áudio original ou combine um arquivo MP3, WAV ou OGG separado e receba pronto no seu número verificado.
+        </p>
+
+        <div class="landing-cta">
+          <button id="heroRegisterBtn" type="button" class="btn-primary landing-btn">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <line x1="19" y1="8" x2="19" y2="14"/>
+              <line x1="22" y1="11" x2="16" y2="11"/>
+            </svg>
+            Criar conta
+          </button>
+          <button id="heroLoginBtn" type="button" class="btn-secondary landing-btn">
+            Entrar
+          </button>
+        </div>
+
         <p class="landing-note">
-          Após entrar ou confirmar o cadastro no WhatsApp, o painel de criação é liberado automaticamente. Limite de <strong id="landingDailyLimit">2</strong> figurinhas por dia enviadas somente para o seu número.
+          Confirmação rápida no seu WhatsApp para liberar o estúdio. Cota diária de <strong id="landingDailyLimit" class="mono">2</strong> figurinhas enviadas exclusivamente para o número da sua conta.
         </p>
       </div>
 
-      <div class="landing-demo" aria-label="Demonstração visual do HStick">
-        <div class="demo-chat-card">
+      <div class="landing-stage" aria-label="Demonstração interativa do estúdio HStick">
+        <div class="demo-window">
           <div class="demo-chat-head">
-            <span class="demo-avatar" aria-hidden="true">H</span>
-            <div>
-              <strong>HStick Bot</strong>
-              <span>Prévia de entrega no WhatsApp</span>
+            <div class="demo-contact">
+              <span class="demo-avatar" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"/>
+                  <circle cx="6" cy="18" r="3"/>
+                  <circle cx="18" cy="16" r="3"/>
+                </svg>
+              </span>
+              <div>
+                <strong>HStick Bot</strong>
+                <span>Entrega verificada no WhatsApp</span>
+              </div>
             </div>
+            <span class="demo-live-badge mono">512×512</span>
           </div>
 
           <div class="demo-chat-body">
-            <div class="demo-sticker-bubble">
+            <div class="demo-sticker-bubble" id="demoStageCard">
               <div class="demo-sticker-frame">
-                <div class="demo-sticker-badge">1:1 · 512×512</div>
-                <div class="demo-sticker-art" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="3" width="18" height="18" rx="4"/>
-                    <path d="m10 8 6 4-6 4V8Z"/>
+                <div class="demo-sticker-grid" aria-hidden="true"></div>
+                <div class="demo-sticker-corner mono">1:1 · WebP</div>
+                <button id="demoPlayBtn" type="button" class="demo-play-btn" aria-pressed="true" aria-label="Alternar demonstração de áudio">
+                  <svg id="demoPlayIcon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="6" y="4" width="4" height="16" rx="1"/>
+                    <rect x="14" y="4" width="4" height="16" rx="1"/>
                   </svg>
-                </div>
-                <div class="demo-wave" aria-hidden="true">
+                </button>
+                <div class="demo-waveform playing" id="demoWaveform" aria-hidden="true">
                   <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span><span></span><span></span>
+                  <span></span><span></span>
                 </div>
               </div>
-              <div class="demo-sticker-meta">
-                <span>WebP animado + áudio Opus</span>
-                <strong>0.0s – 5.0s</strong>
+
+              <div class="demo-sticker-footer">
+                <div class="demo-progress-track" aria-hidden="true">
+                  <div class="demo-progress-bar" id="demoProgressBar"></div>
+                </div>
+                <div class="demo-sticker-meta">
+                  <span>Áudio Opus sincronizado</span>
+                  <span id="demoClock" class="mono">0.0s / 5.0s</span>
+                </div>
               </div>
             </div>
 
             <div class="demo-msg-bubble">
-              <strong>Verificação anti-abuso:</strong> confirmação por mensagem limpa no seu WhatsApp (responda SIM ou NAO).
+              <div class="demo-msg-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+              </div>
+              <p>
+                <strong>Verificação no WhatsApp:</strong> responda <span class="mono">SIM</span> para ativar ou <span class="mono">NAO</span> para cancelar o cadastro.
+              </p>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="landing-features">
-      <article class="panel demo-step-card">
-        <span class="step-badge">1</span>
-        <h2>Vídeo, GIF ou imagem + áudio</h2>
-        <p>Use o áudio original do vídeo ou suba um áudio separado (MP3, WAV, OGG) ajustando o segundo exato de início e duração do loop.</p>
+    <section class="landing-features" aria-label="Como funciona">
+      <article class="feature-card">
+        <div class="feature-head">
+          <span class="step-badge mono">01</span>
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </span>
+        </div>
+        <h2>Suba mídia e áudio</h2>
+        <p>Envie um vídeo, GIF ou imagem e escolha entre o som original ou um arquivo MP3, WAV ou OGG separado.</p>
       </article>
-      <article class="panel demo-step-card">
-        <span class="step-badge">2</span>
-        <h2>Enquadramento 1:1 ao vivo</h2>
-        <p>Escolha entre modo Inteiro ou Preenchido 1:1 e arraste a imagem direto na prévia para centralizar exatamente o que importa.</p>
+
+      <article class="feature-card">
+        <div class="feature-head">
+          <span class="step-badge mono">02</span>
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2v14a2 2 0 0 0 2 2h14"/>
+              <path d="M18 22V8a2 2 0 0 0-2-2H2"/>
+            </svg>
+          </span>
+        </div>
+        <h2>Ajuste o loop e o recorte 1:1</h2>
+        <p>Defina o segundo exato de início, a duração do loop e arraste o enquadramento direto na prévia ao vivo.</p>
       </article>
-      <article class="panel demo-step-card">
-        <span class="step-badge">3</span>
-        <h2>Envio travado no seu número</h2>
-        <p>Somente quem confirma a criação da conta no próprio WhatsApp recebe figurinhas, garantindo segurança e uso justo da cota diária.</p>
+
+      <article class="feature-card">
+        <div class="feature-head">
+          <span class="step-badge mono">03</span>
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="22" y1="2" x2="11" y2="13"/>
+              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+            </svg>
+          </span>
+        </div>
+        <h2>Receba no seu WhatsApp</h2>
+        <p>Conversão automática em WebP animado (&lt;500 KB) + Opus entregue apenas no número confirmado da sua conta.</p>
       </article>
-    </div>
+    </section>
   </section>
 
-  <main id="studioView" class="studio-layout hidden">
+  <main id="studioView" class="studio-layout hidden" aria-label="Estúdio de criação HStick">
     <section class="panel composer-panel" aria-label="Composição da figurinha">
       <form id="stickerForm" novalidate>
-        <div class="field-group">
-          <div class="field-header">
-            <label for="visualInput" class="field-title">1. Mídia visual</label>
-            <span class="field-hint">MP4, WebM, MOV, GIF, PNG, JPG ou WebP</span>
-          </div>
-          <label id="visualDropzone" class="dropzone" for="visualInput">
-            <input id="visualInput" name="visual" type="file" accept="video/*,image/*,.gif,.webp" class="sr-only">
-            <div id="visualEmpty" class="dropzone-empty">
-              <span class="dropzone-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="18" height="18" rx="3"/>
-                  <path d="m10 8 6 4-6 4V8Z"/>
+        <div class="media-intake-grid">
+          <div class="intake-col">
+            <div class="field-header">
+              <label for="visualInput" class="field-title">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="4" width="20" height="16" rx="2"/>
+                  <path d="m10 9 5 3-5 3V9Z"/>
                 </svg>
-              </span>
-              <strong>Clique ou arraste um vídeo, GIF ou imagem</strong>
-              <span>Limite de upload: <span id="maxUploadLabel">25</span> MB</span>
+                Mídia visual
+              </label>
+              <span class="field-hint mono">MP4 · GIF · IMG</span>
             </div>
-            <div id="visualSelected" class="file-chip hidden">
-              <div class="file-chip-meta">
-                <strong id="visualFileName">arquivo.mp4</strong>
-                <span id="visualFileDetails">0 MB</span>
-              </div>
-              <span class="file-chip-action">Trocar</span>
-            </div>
-          </label>
-        </div>
 
-        <div class="field-group">
-          <div class="field-header">
-            <span class="field-title">2. Origem do áudio</span>
-          </div>
-          <div class="segmented" role="radiogroup" aria-label="Origem do áudio">
-            <label class="seg-option">
-              <input type="radio" name="audioSource" value="video" checked>
-              <span>Áudio original do vídeo</span>
-            </label>
-            <label class="seg-option">
-              <input type="radio" name="audioSource" value="upload">
-              <span>Áudio separado (MP3/WAV/OGG)</span>
-            </label>
-          </div>
-          <p id="audioSourceHint" class="field-note hidden"></p>
-
-          <div id="externalAudioBox" class="sub-box hidden">
-            <label class="dropzone compact" for="audioInput">
-              <input id="audioInput" name="audio" type="file" accept="audio/*,.mp3,.wav,.ogg,.opus,.m4a" class="sr-only">
-              <div id="audioEmpty" class="dropzone-empty compact">
-                <strong>Selecionar arquivo de áudio (MP3, WAV, OGG)</strong>
+            <label id="visualDropzone" class="dropzone" for="visualInput">
+              <input id="visualInput" name="visual" type="file" accept="video/*,image/*,.gif,.webp" class="sr-only">
+              <div id="visualEmpty" class="dropzone-empty">
+                <span class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="17 8 12 3 7 8"/>
+                    <line x1="12" y1="3" x2="12" y2="15"/>
+                  </svg>
+                </span>
+                <strong>Arraste ou clique para enviar</strong>
+                <span>Vídeo, GIF, PNG, JPG ou WebP · até <span id="maxUploadLabel" class="mono">25</span> MB</span>
               </div>
-              <div id="audioSelected" class="file-chip hidden">
+              <div id="visualSelected" class="file-chip hidden">
+                <div class="file-chip-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="4" width="20" height="16" rx="2"/>
+                    <path d="m10 9 5 3-5 3V9Z"/>
+                  </svg>
+                </div>
                 <div class="file-chip-meta">
-                  <strong id="audioFileName">som.mp3</strong>
-                  <span id="audioFileDetails">0 KB</span>
+                  <strong id="visualFileName">arquivo.mp4</strong>
+                  <span id="visualFileDetails" class="mono">0 MB</span>
                 </div>
                 <span class="file-chip-action">Trocar</span>
               </div>
             </label>
           </div>
+
+          <div class="intake-col">
+            <div class="field-header">
+              <span class="field-title">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M9 18V5l12-2v13"/>
+                  <circle cx="6" cy="18" r="3"/>
+                  <circle cx="18" cy="16" r="3"/>
+                </svg>
+                Faixa de áudio
+              </span>
+              <span class="field-hint mono">MP3 · WAV · OGG</span>
+            </div>
+
+            <div class="segmented" role="radiogroup" aria-label="Origem do áudio">
+              <label class="seg-option">
+                <input type="radio" name="audioSource" value="video" checked>
+                <span>Áudio do vídeo</span>
+              </label>
+              <label class="seg-option">
+                <input type="radio" name="audioSource" value="upload">
+                <span>Áudio separado</span>
+              </label>
+            </div>
+
+            <div id="videoAudioInfo" class="audio-passive-card">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+              <div>
+                <strong>Usando o som original do vídeo</strong>
+                <span>Troque para "Áudio separado" se quiser enviar um MP3, WAV ou OGG.</span>
+              </div>
+            </div>
+
+            <div id="externalAudioBox" class="sub-box hidden">
+              <label id="audioDropzone" class="dropzone audio-dropzone" for="audioInput">
+                <input id="audioInput" name="audio" type="file" accept="audio/*,.mp3,.wav,.ogg,.opus,.m4a" class="sr-only">
+                <div id="audioEmpty" class="dropzone-empty compact">
+                  <span class="dropzone-icon amber" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M2 10v3"/>
+                      <path d="M6 6v11"/>
+                      <path d="M10 3v18"/>
+                      <path d="M14 8v7"/>
+                      <path d="M18 5v13"/>
+                      <path d="M22 10v3"/>
+                    </svg>
+                  </span>
+                  <strong>Selecionar ou arrastar áudio</strong>
+                  <span>MP3, WAV, OGG, Opus ou M4A</span>
+                </div>
+                <div id="audioSelected" class="file-chip hidden">
+                  <div class="file-chip-icon amber" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M9 18V5l12-2v13"/>
+                      <circle cx="6" cy="18" r="3"/>
+                      <circle cx="18" cy="16" r="3"/>
+                    </svg>
+                  </div>
+                  <div class="file-chip-meta">
+                    <strong id="audioFileName">som.mp3</strong>
+                    <span id="audioFileDetails" class="mono">0 KB</span>
+                  </div>
+                  <span class="file-chip-action">Trocar</span>
+                </div>
+              </label>
+            </div>
+
+            <p id="audioSourceHint" class="field-note hidden"></p>
+          </div>
         </div>
+
+        <div class="section-divider"></div>
 
         <div class="field-group">
           <div class="field-header">
-            <span class="field-title">3. Corte de tempo e enquadramento</span>
+            <span class="field-title">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+              </svg>
+              Tempo, corte e enquadramento
+            </span>
+            <span class="field-hint">Sincronizado em tempo real na prévia</span>
           </div>
 
           <div class="controls-grid">
-            <div class="control-card" id="visualStartCard">
-              <div class="control-label-row">
-                <label for="startTimeRange">Início do vídeo</label>
-                <output id="startTimeOut" for="startTimeRange">0.0 s</output>
-              </div>
-              <input id="startTimeRange" type="range" min="0" max="60" step="0.1" value="0">
-            </div>
-
             <div class="control-card">
               <div class="control-label-row">
                 <label for="durationRange">Duração do loop</label>
-                <output id="durationOut" for="durationRange">5.0 s</output>
+                <output id="durationOut" for="durationRange" class="mono">5.0 s</output>
               </div>
               <input id="durationRange" type="range" min="0.5" max="10" step="0.1" value="5">
             </div>
 
-            <div class="control-card hidden" id="audioStartCard">
+            <div class="control-card" id="visualStartCard">
+              <div class="control-label-row">
+                <label for="startTimeRange">Início do vídeo</label>
+                <output id="startTimeOut" for="startTimeRange" class="mono">0.0 s</output>
+              </div>
+              <input id="startTimeRange" type="range" min="0" max="60" step="0.1" value="0">
+            </div>
+
+            <div class="control-card audio-control hidden" id="audioStartCard">
               <div class="control-label-row">
                 <label for="audioStartRange">Início do áudio separado</label>
-                <output id="audioStartOut" for="audioStartRange">0.0 s</output>
+                <output id="audioStartOut" for="audioStartRange" class="mono">0.0 s</output>
               </div>
               <input id="audioStartRange" type="range" min="0" max="60" step="0.1" value="0">
             </div>
@@ -232,7 +385,7 @@
           <div id="cropControlsBox" class="crop-controls hidden">
             <div class="crop-controls-head">
               <strong>Posição do recorte 1:1</strong>
-              <span>Escolha a área ou arraste no preview</span>
+              <span>Escolha um atalho ou arraste direto na prévia</span>
             </div>
             <div class="crop-presets" role="group" aria-label="Atalhos de posição do recorte">
               <button type="button" class="preset-btn" data-crop-x="50" data-crop-y="0">Topo</button>
@@ -244,15 +397,15 @@
             <div class="crop-sliders">
               <div class="control-card" id="cropYCard">
                 <div class="control-label-row">
-                  <label for="cropYRange">Vertical (Topo ↔ Embaixo)</label>
-                  <output id="cropYOut" for="cropYRange">50%</output>
+                  <label for="cropYRange">Vertical (Topo / Embaixo)</label>
+                  <output id="cropYOut" for="cropYRange" class="mono">50%</output>
                 </div>
                 <input id="cropYRange" type="range" min="0" max="100" step="1" value="50">
               </div>
               <div class="control-card" id="cropXCard">
                 <div class="control-label-row">
-                  <label for="cropXRange">Horizontal (Esquerda ↔ Direita)</label>
-                  <output id="cropXOut" for="cropXRange">50%</output>
+                  <label for="cropXRange">Horizontal (Esq. / Dir.)</label>
+                  <output id="cropXOut" for="cropXRange" class="mono">50%</output>
                 </div>
                 <input id="cropXRange" type="range" min="0" max="100" step="1" value="50">
               </div>
@@ -260,8 +413,20 @@
           </div>
         </div>
 
-        <details class="exif-details">
-          <summary>Metadados opcionais do pacote (EXIF)</summary>
+        <div class="section-divider"></div>
+
+        <div class="field-group">
+          <div class="field-header">
+            <span class="field-title">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                <line x1="7" y1="7" x2="7.01" y2="7"/>
+              </svg>
+              Metadados do pack e destino
+            </span>
+            <span class="field-hint">Opcional (EXIF)</span>
+          </div>
+
           <div class="exif-grid">
             <label class="text-field">
               <span>Nome do pack</span>
@@ -272,27 +437,74 @@
               <input id="packAuthorInput" name="packAuthor" type="text" maxlength="64" placeholder="Ex: Seu Nome">
             </label>
           </div>
-        </details>
+
+          <div class="destination-section">
+            <div id="authGateCard" class="auth-gate-card">
+              <div>
+                <strong>Conta verificada no WhatsApp</strong>
+                <p>
+                  Cada conta pode enviar até <strong id="defaultLimitLabel" class="mono">2</strong> figurinhas por dia exclusivamente para o próprio número confirmado.
+                </p>
+              </div>
+              <button id="openAuthInlineBtn" type="button" class="btn-secondary">Entrar ou criar conta</button>
+            </div>
+
+            <div id="destinationCard" class="destination-locked-card hidden">
+              <div class="dest-info">
+                <span class="dest-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                </span>
+                <div>
+                  <strong id="lockedDestPhone" class="mono">+55 (00) 00000-0000</strong>
+                  <span id="lockedDestName">Destino travado no seu número verificado</span>
+                </div>
+              </div>
+              <span id="destQuotaBadge" class="quota-pill">0/2 hoje</span>
+            </div>
+
+            <button id="sendBtn" type="button" class="btn-primary send-cta-btn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              <span id="sendBtnLabel">Enviar figurinha com áudio</span>
+            </button>
+          </div>
+        </div>
       </form>
     </section>
 
-    <section class="panel stage-panel" aria-label="Pré-visualização sincronizada e envio">
+    <aside class="panel stage-panel" aria-label="Pré-visualização sincronizada ao vivo">
       <div class="stage-header">
         <div>
-          <h2>Preview sincronizado ao vivo</h2>
-          <p>Simulação em loop exato do corte antes da conversão WebP + Opus.</p>
+          <h2>Palco WhatsApp</h2>
+          <p>Prévia 512×512 sincronizada com o corte atual</p>
         </div>
         <div class="stage-controls">
-          <button id="playPauseBtn" type="button" class="icon-btn" disabled>Reproduzir</button>
-          <button id="muteBtn" type="button" class="icon-btn" disabled>Som ativo</button>
+          <button id="playPauseBtn" type="button" class="btn-icon" disabled>Reproduzir</button>
+          <button id="muteBtn" type="button" class="btn-icon" disabled>Som ativo</button>
         </div>
       </div>
 
       <div class="whatsapp-canvas">
+        <div class="wa-chat-header" aria-hidden="true">
+          <span class="wa-chat-dot"></span>
+          <span>Conversa · Prévia ao vivo</span>
+          <span class="mono">512×512</span>
+        </div>
+
         <div class="sticker-bubble">
           <div id="stickerFrame" class="sticker-frame fit-contain">
             <div id="previewPlaceholder" class="preview-placeholder">
-              <span>Selecione uma mídia ao lado para visualizar o loop aqui</span>
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="3"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+              <span>Envie uma mídia ao lado para visualizar o loop aqui</span>
             </div>
             <video id="previewVideo" class="preview-media hidden" playsinline muted></video>
             <img id="previewImage" class="preview-media hidden" alt="Prévia da figurinha" draggable="false">
@@ -302,52 +514,32 @@
               <span>Áudio</span>
             </div>
           </div>
+
           <div class="bubble-footer">
             <div class="loop-track" aria-hidden="true">
               <div id="loopProgress" class="loop-progress"></div>
             </div>
-            <div class="bubble-meta">
+            <div class="bubble-meta mono">
               <span id="loopClock">0.0s / 5.0s</span>
-              <span>512×512 · &lt;500 KB</span>
+              <span>WebP &lt;500 KB</span>
             </div>
           </div>
         </div>
         <audio id="previewAudio" class="hidden"></audio>
       </div>
 
-      <div class="send-box">
-        <div id="authGateCard" class="auth-gate-card">
-          <span class="field-title">4. Conta verificada no WhatsApp</span>
-          <p>
-            Cada conta pode enviar até <strong id="defaultLimitLabel">2</strong> figurinhas por dia e recebe exclusivamente no próprio número confirmado no WhatsApp.
-          </p>
-          <button id="openAuthInlineBtn" type="button" class="primary-btn">Entrar ou Criar Conta</button>
-        </div>
-
-        <div id="destinationCard" class="hidden">
-          <div class="field-header">
-            <span class="field-title">4. Destino exclusivo da sua conta</span>
-          </div>
-          <div class="destination-locked-card">
-            <div>
-              <strong id="lockedDestPhone">+55 (00) 00000-0000</strong>
-              <span id="lockedDestName">Conta verificada · envio apenas para este número</span>
-            </div>
-            <span id="destQuotaBadge" class="quota-pill">0 / 2 hoje</span>
-          </div>
-        </div>
-
-        <button id="sendBtn" type="button" class="primary-btn">
-          Gerar e Enviar
-        </button>
-
-        <div id="feedbackBox" class="feedback hidden" role="status" aria-live="polite"></div>
-
-        <p class="mobile-note">
-          <strong>Nota de teste:</strong> o WhatsApp Web costuma não reproduzir som em figurinhas. Valide abrindo a figurinha recebida no app mobile (Android ou iOS).
-        </p>
+      <div class="stage-badges" aria-label="Resumo técnico da figurinha">
+        <span class="stage-badge mono" id="stageFileBadge">Sem mídia</span>
+        <span class="stage-badge mono" id="stageDurationBadge">Loop 5.0s</span>
+        <span class="stage-badge mono" id="stageAudioBadge">Áudio do vídeo</span>
       </div>
-    </section>
+
+      <div id="feedbackBox" class="feedback hidden" role="status" aria-live="polite"></div>
+
+      <p class="mobile-note">
+        <strong>Dica:</strong> o WhatsApp Web nem sempre reproduz som em figurinhas. Valide abrindo a figurinha recebida no app mobile (Android ou iOS).
+      </p>
+    </aside>
   </main>
 
   <!-- Modal Conta / Verificação WhatsApp -->
@@ -356,37 +548,44 @@
     <div class="modal-card">
       <div class="modal-head">
         <h3 id="authModalTitle">Conta HStick</h3>
-        <button id="closeAuthBtn" type="button" class="close-btn" aria-label="Fechar">×</button>
+        <button id="closeAuthBtn" type="button" class="close-btn" aria-label="Fechar modal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
       </div>
 
-      <div id="authTabs" class="auth-tabs">
-        <button id="tabLoginBtn" type="button" class="auth-tab active">Entrar</button>
-        <button id="tabRegisterBtn" type="button" class="auth-tab">Criar conta</button>
+      <div id="authTabs" class="auth-tabs" role="tablist">
+        <button id="tabLoginBtn" type="button" class="auth-tab active" role="tab" aria-selected="true">Entrar</button>
+        <button id="tabRegisterBtn" type="button" class="auth-tab" role="tab" aria-selected="false">Criar conta</button>
       </div>
 
       <form id="loginForm" class="auth-form">
+        <input type="text" name="website" id="loginWebsiteTrap" class="sr-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
         <label class="auth-label">
           <span>Seu WhatsApp (com DDD)</span>
-          <input id="loginPhoneInput" type="tel" inputmode="numeric" placeholder="Ex: 43999999999" required>
+          <input id="loginPhoneInput" type="tel" inputmode="numeric" autocomplete="username" placeholder="Ex: 43999999999" required>
         </label>
         <label class="auth-label">
           <span>Senha</span>
           <input id="loginPasswordInput" type="password" autocomplete="current-password" placeholder="Sua senha" required>
         </label>
-        <p id="loginError" class="auth-error hidden"></p>
-        <button id="loginSubmitBtn" type="submit" class="primary-btn">Entrar</button>
+        <p id="loginError" class="auth-error hidden" role="alert"></p>
+        <button id="loginSubmitBtn" type="submit" class="btn-primary">Entrar</button>
       </form>
 
       <form id="registerForm" class="auth-form hidden">
+        <input type="text" name="website" id="regWebsiteTrap" class="sr-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true">
         <label class="auth-label">
           <span>Seu nome</span>
-          <input id="regNameInput" type="text" maxlength="60" placeholder="Como devemos te chamar" required>
+          <input id="regNameInput" type="text" maxlength="60" autocomplete="name" placeholder="Como devemos te chamar" required>
         </label>
         <label class="auth-label">
           <span>Seu número do WhatsApp (com DDD)</span>
           <div class="phone-input-row">
-            <input id="regPhoneInput" type="tel" inputmode="numeric" placeholder="Ex: 43999999999" required>
-            <span id="regNormalizedBadge" class="normalized-badge">55 + DDD + número</span>
+            <input id="regPhoneInput" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Ex: 43999999999" required>
+            <span id="regNormalizedBadge" class="normalized-badge mono">55 + DDD + número</span>
           </div>
         </label>
         <label class="auth-label">
@@ -394,27 +593,28 @@
           <input id="regPasswordInput" type="password" autocomplete="new-password" minlength="6" placeholder="••••••••" required>
         </label>
         <p class="auth-helper">
-          Enviaremos uma mensagem no seu WhatsApp perguntando se foi você quem realizou o pedido. Responda <strong>SIM</strong> para confirmar ou <strong>NAO</strong> para cancelar. Suas figurinhas irão somente para este número.
+          Enviaremos uma mensagem no seu WhatsApp perguntando se foi você quem realizou o pedido. Responda <strong class="mono">SIM</strong> para confirmar ou <strong class="mono">NAO</strong> para cancelar. Suas figurinhas irão somente para este número.
         </p>
-        <p id="regError" class="auth-error hidden"></p>
-        <button id="regSubmitBtn" type="submit" class="primary-btn">Enviar confirmação no WhatsApp</button>
+        <p id="regError" class="auth-error hidden" role="alert"></p>
+        <button id="regSubmitBtn" type="submit" class="btn-primary">Enviar confirmação no WhatsApp</button>
       </form>
 
       <div id="pendingBox" class="pending-box hidden">
         <p class="modal-desc">
-          Confirme no seu WhatsApp para liberar a conta <strong id="pendingPhoneText"></strong>:
+          Confirme no seu WhatsApp para liberar a conta <strong id="pendingPhoneText" class="mono"></strong>:
         </p>
         <div class="pending-status-card">
+          <div class="pending-spinner" aria-hidden="true"></div>
           <strong id="pendingStatusTitle">Aguardando sua resposta no WhatsApp...</strong>
           <span id="pendingStatusDesc">Abra a conversa no WhatsApp e responda SIM para confirmar (ou NAO para cancelar).</span>
-          <span id="pendingCountdown">Tempo restante: --:--</span>
+          <span id="pendingCountdown" class="mono">Tempo restante: --:--</span>
         </div>
-        <p id="pendingError" class="auth-error hidden"></p>
-        <button id="cancelPendingBtn" type="button" class="secondary-btn">Voltar / tentar outro número</button>
+        <p id="pendingError" class="auth-error hidden" role="alert"></p>
+        <button id="cancelPendingBtn" type="button" class="btn-secondary">Voltar / tentar outro número</button>
       </div>
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=6"></script>
+  <script type="module" src="/app.js?v=7"></script>
 </body>
 </html>
