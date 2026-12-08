@@ -478,7 +478,7 @@ body {
   color: var(--ink);
 }
 
-.demo-contact span {
+.demo-contact > div span {
   display: block;
   font-size: 0.76rem;
   color: var(--ink-secondary);

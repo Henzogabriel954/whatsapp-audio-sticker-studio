@@ -515,7 +515,7 @@ button:disabled {
 }
 
 .search-input {
-  width: 220px;
+  width: 260px;
   padding-left: 33px;
 }
 
@@ -682,7 +682,7 @@ button:disabled {
 }
 
 .limit-input {
-  width: 68px;
+  width: 82px;
   min-height: 30px;
   padding: 4px 8px;
   border: 1px solid var(--border-strong);
