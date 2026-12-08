@@ -1106,14 +1106,14 @@ input[type="range"] {
   overflow: hidden;
 }
 
-.fit-contain span {
+.fit-thumb.fit-contain span {
   width: 24px;
   height: 14px;
   border-radius: 3px;
   background: var(--emerald);
 }
 
-.fit-cover span {
+.fit-thumb.fit-cover span {
   width: 100%;
   height: 100%;
   background: var(--emerald);
@@ -1291,7 +1291,7 @@ input[type="range"] {
   color: var(--ink);
 }
 
-.destination-locked-card span {
+.dest-info > div span {
   display: block;
   font-size: 0.77rem;
   color: var(--ink-secondary);
@@ -1817,13 +1817,32 @@ input[type="range"] {
   }
 
   .topbar-inner {
-    padding-top: 10px;
-    padding-bottom: 10px;
+    padding: 10px 14px;
+    gap: 10px;
     flex-wrap: wrap;
   }
 
+  .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .status-pill,
+  .quota-pill,
+  .account-pill {
+    height: 32px;
+    font-size: 0.75rem;
+    padding: 0 9px;
+  }
+
+  .studio-layout {
+    padding: 16px 14px 40px;
+    gap: 16px;
+  }
+
   .panel {
-    padding: 18px;
+    padding: 16px;
   }
 }
 
