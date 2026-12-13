@@ -523,6 +523,7 @@ async fn send_audio_sticker_inner(
     let mut fit_raw = "contain".to_string();
     let mut crop_x: f64 = 50.0;
     let mut crop_y: f64 = 50.0;
+    let mut zoom: f64 = 1.0;
     let mut start_time: f64 = 0.0;
     let mut audio_start_time: f64 = 0.0;
     let mut duration: f64 = state.config.default_duration_sec;
@@ -574,6 +575,13 @@ async fn send_audio_sticker_inner(
                 if let Ok(val) = field.text().await {
                     if let Ok(parsed) = val.trim().parse::<f64>() {
                         crop_y = parsed;
+                    }
+                }
+            }
+            "zoom" => {
+                if let Ok(val) = field.text().await {
+                    if let Ok(parsed) = val.trim().parse::<f64>() {
+                        zoom = parsed;
                     }
                 }
             }
@@ -667,6 +675,7 @@ async fn send_audio_sticker_inner(
         fit,
         crop_x,
         crop_y,
+        zoom,
         pack_name,
         pack_author,
         job_dir: job_dir.clone(),

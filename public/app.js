@@ -9,6 +9,7 @@ const state = {
   audioDuration: 60,
   audioSource: 'video', // 'video' | 'upload'
   fit: 'contain',
+  zoom: 1,
   cropX: 50,
   cropY: 50,
   mediaNaturalWidth: 0,
@@ -91,6 +92,11 @@ const el = {
   audioStartRange: document.getElementById('audioStartRange'),
   audioStartOut: document.getElementById('audioStartOut'),
   fitRadios: [...document.querySelectorAll('input[name="fit"]')],
+  zoomRange: document.getElementById('zoomRange'),
+  zoomOut: document.getElementById('zoomOut'),
+  zoomOutBtn: document.getElementById('zoomOutBtn'),
+  zoomInBtn: document.getElementById('zoomInBtn'),
+  zoomResetBtn: document.getElementById('zoomResetBtn'),
   cropControlsBox: document.getElementById('cropControlsBox'),
   cropPresetBtns: [...document.querySelectorAll('[data-crop-x]')],
   cropXCard: document.getElementById('cropXCard'),
@@ -156,11 +162,17 @@ const el = {
   pendingStatusDesc: document.getElementById('pendingStatusDesc'),
   pendingCountdown: document.getElementById('pendingCountdown'),
   pendingError: document.getElementById('pendingError'),
-  cancelPendingBtn: document.getElementById('cancelPendingBtn')
+  cancelPendingBtn: document.getElementById('cancelPendingBtn'),
+  statusToast: document.getElementById('statusToast'),
+  statusToastIcon: document.getElementById('statusToastIcon'),
+  statusToastTitle: document.getElementById('statusToastTitle'),
+  statusToastDesc: document.getElementById('statusToastDesc'),
+  statusToastClose: document.getElementById('statusToastClose')
 };
 
 let statusPollTimer = null;
 let pendingPollTimer = null;
+let statusToastTimer = null;
 let lastLoopStartPerf = 0;
 
 function formatBytes(bytes) {
@@ -185,6 +197,48 @@ function setFeedback(kind, text) {
   }
   el.feedbackBox.className = `feedback ${kind}`;
   el.feedbackBox.textContent = text;
+}
+
+function hideStatusToast() {
+  if (statusToastTimer) {
+    clearTimeout(statusToastTimer);
+    statusToastTimer = null;
+  }
+  if (el.statusToast) {
+    el.statusToast.classList.add('hidden');
+  }
+}
+
+function showStatusToast(toastState, title, desc, { autoHideMs = 0 } = {}) {
+  if (!el.statusToast) return;
+  if (statusToastTimer) {
+    clearTimeout(statusToastTimer);
+    statusToastTimer = null;
+  }
+
+  el.statusToast.dataset.state = toastState || 'loading';
+  if (el.statusToastTitle) el.statusToastTitle.textContent = title || '';
+  if (el.statusToastDesc) el.statusToastDesc.textContent = desc || '';
+
+  if (el.statusToastIcon) {
+    if (toastState === 'success') {
+      el.statusToastIcon.innerHTML =
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+    } else if (toastState === 'error') {
+      el.statusToastIcon.innerHTML =
+        '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+    } else {
+      el.statusToastIcon.innerHTML = '<span class="status-toast-spinner"></span>';
+    }
+  }
+
+  el.statusToast.classList.remove('hidden');
+
+  if (autoHideMs > 0) {
+    statusToastTimer = setTimeout(() => {
+      hideStatusToast();
+    }, autoHideMs);
+  }
 }
 
 function formatRetryWait(seconds) {
@@ -270,6 +324,10 @@ function startLandingDemo() {
   if (prefersReduced) {
     state.demoPlaying = false;
     stopLandingDemo();
+  requestAnimationFrame(() => {
+    updateCropControlsVisibility();
+    applyTransform();
+  });
     if (el.demoProgressBar) el.demoProgressBar.style.width = '42%';
     if (el.demoClock) el.demoClock.textContent = '2.1s / 5.0s';
     return;
@@ -377,13 +435,66 @@ function clampPercent(value) {
   return Math.max(0, Math.min(100, num));
 }
 
+function clampZoom(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return 1;
+  return Math.round(Math.max(0.5, Math.min(3.0, num)) * 100) / 100;
+}
+
+function computeMediaMetrics() {
+  const frameSize = el.stickerFrame?.clientWidth || 260;
+  const natW = state.mediaNaturalWidth || frameSize;
+  const natH = state.mediaNaturalHeight || frameSize;
+  const baseScale =
+    state.fit === 'cover'
+      ? Math.max(frameSize / natW, frameSize / natH)
+      : Math.min(frameSize / natW, frameSize / natH);
+  const effScale = baseScale * state.zoom;
+  const rw = natW * effScale;
+  const rh = natH * effScale;
+  const overflowX = Math.max(0, rw - frameSize);
+  const overflowY = Math.max(0, rh - frameSize);
+  return { frameSize, natW, natH, rw, rh, overflowX, overflowY };
+}
+
+function applyTransform() {
+  const { frameSize, rw, rh, overflowX, overflowY } = computeMediaMetrics();
+  const left = overflowX > 0 ? -overflowX * (state.cropX / 100) : (frameSize - rw) / 2;
+  const top = overflowY > 0 ? -overflowY * (state.cropY / 100) : (frameSize - rh) / 2;
+
+  [el.previewVideo, el.previewImage].forEach((mediaEl) => {
+    if (!mediaEl) return;
+    mediaEl.style.width = `${rw.toFixed(2)}px`;
+    mediaEl.style.height = `${rh.toFixed(2)}px`;
+    mediaEl.style.left = `${left.toFixed(2)}px`;
+    mediaEl.style.top = `${top.toFixed(2)}px`;
+  });
+
+  const canPan = Boolean(state.visualFile && (overflowX > 1 || overflowY > 1));
+  el.stickerFrame.classList.toggle('can-pan', canPan);
+  el.dragHint.classList.toggle('hidden', !canPan);
+  return { overflowX, overflowY, canPan };
+}
+
+function updateZoomUI() {
+  const pct = Math.round(state.zoom * 100);
+  if (el.zoomRange) el.zoomRange.value = String(pct);
+  if (el.zoomOut) el.zoomOut.textContent = `${pct}%`;
+  if (el.zoomResetBtn) el.zoomResetBtn.disabled = pct === 100;
+  if (el.zoomOutBtn) el.zoomOutBtn.disabled = pct <= 50;
+  if (el.zoomInBtn) el.zoomInBtn.disabled = pct >= 300;
+}
+
+function setZoom(nextZoom) {
+  state.zoom = clampZoom(nextZoom);
+  updateZoomUI();
+  updateCropControlsVisibility();
+  applyTransform();
+}
+
 function applyCropPosition() {
   state.cropX = clampPercent(state.cropX);
   state.cropY = clampPercent(state.cropY);
-
-  const pos = `${state.cropX.toFixed(1)}% ${state.cropY.toFixed(1)}%`;
-  el.previewVideo.style.objectPosition = pos;
-  el.previewImage.style.objectPosition = pos;
 
   const rx = Math.round(state.cropX);
   const ry = Math.round(state.cropY);
@@ -397,20 +508,22 @@ function applyCropPosition() {
     const by = Number(btn.dataset.cropY);
     btn.classList.toggle('active', rx === bx && ry === by);
   });
+
+  applyTransform();
 }
 
 function updateCropControlsVisibility() {
-  const isCover = state.fit === 'cover';
   const hasMedia = Boolean(state.visualFile);
-  el.cropControlsBox.classList.toggle('hidden', !isCover);
+  const { overflowX, overflowY } = computeMediaMetrics();
+  const showCrop = state.fit === 'cover' || state.zoom > 1;
+  el.cropControlsBox.classList.toggle('hidden', !showCrop);
   el.stickerFrame.classList.toggle('has-media', hasMedia);
-  el.dragHint.classList.toggle('hidden', !(isCover && hasMedia));
 
   const w = state.mediaNaturalWidth;
   const h = state.mediaNaturalHeight;
   if (w > 0 && h > 0) {
-    el.cropXCard.classList.toggle('inactive-axis', h >= w);
-    el.cropYCard.classList.toggle('inactive-axis', w >= h);
+    el.cropXCard.classList.toggle('inactive-axis', overflowX <= 1);
+    el.cropYCard.classList.toggle('inactive-axis', overflowY <= 1);
   } else {
     el.cropXCard.classList.remove('inactive-axis');
     el.cropYCard.classList.remove('inactive-axis');
@@ -526,6 +639,10 @@ function handleVisualSelected(file) {
   state.visualUrl = URL.createObjectURL(file);
   state.mediaNaturalWidth = 0;
   state.mediaNaturalHeight = 0;
+  state.zoom = 1;
+  state.cropX = 50;
+  state.cropY = 50;
+  updateZoomUI();
   const isVideo = file.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(file.name);
   state.visualKind = isVideo ? 'video' : 'image';
 
@@ -571,6 +688,7 @@ function handleVisualSelected(file) {
       state.mediaNaturalWidth = el.previewImage.naturalWidth || 0;
       state.mediaNaturalHeight = el.previewImage.naturalHeight || 0;
       updateCropControlsVisibility();
+      applyTransform();
     };
     el.previewImage.src = state.visualUrl;
     state.visualDuration = state.limits.maxDurationSec;
@@ -718,6 +836,10 @@ function updateAccountUI(account) {
   }
 
   stopLandingDemo();
+  requestAnimationFrame(() => {
+    updateCropControlsVisibility();
+    applyTransform();
+  });
 
   const { used, limit, remaining } = state.account.quota;
   el.accountLabel.textContent = state.account.name;
@@ -990,6 +1112,7 @@ async function handleSend() {
   formData.append('duration', String(state.duration));
   formData.append('audioStartTime', String(state.audioStartTime));
   formData.append('fit', state.fit);
+  formData.append('zoom', state.zoom.toFixed(2));
   formData.append('cropX', String(Math.round(state.cropX)));
   formData.append('cropY', String(Math.round(state.cropY)));
   formData.append('packName', el.packNameInput.value.trim());
@@ -998,6 +1121,7 @@ async function handleSend() {
   el.sendBtn.disabled = true;
   setSendButtonLabel('Gerando figurinha...');
   setFeedback('info', 'Gerando figurinha e enviando para o seu WhatsApp...');
+  showStatusToast('loading', 'Preparando...', 'Gerando sua figurinha com áudio...');
 
   try {
     const res = await fetchJson('/api/send-audio-sticker', {
@@ -1013,6 +1137,7 @@ async function handleSend() {
       'ok',
       'Figurinha enviada no seu WhatsApp! Abra no celular para ouvir o áudio.'
     );
+    showStatusToast('success', 'Concluído!', 'Figurinha enviada no seu WhatsApp.', { autoHideMs: 5000 });
   } catch (err) {
     if (err.status === 401) {
       updateAccountUI(null);
@@ -1020,7 +1145,9 @@ async function handleSend() {
     } else {
       refreshSessionAndStatus();
     }
-    setFeedback('err', formatApiError(err, 'Erro ao gerar ou enviar a figurinha.'));
+    const friendlyErr = formatApiError(err, 'Erro ao gerar ou enviar a figurinha.');
+    setFeedback('err', friendlyErr);
+    showStatusToast('error', 'Ops, algo deu errado', friendlyErr, { autoHideMs: 6000 });
   } finally {
     const exhausted = Boolean(state.account && state.account.quota.remaining <= 0);
     el.sendBtn.disabled = exhausted;
@@ -1044,6 +1171,10 @@ function bindEvents() {
       if (state.demoPlaying) {
         state.demoPlaying = false;
         stopLandingDemo();
+  requestAnimationFrame(() => {
+    updateCropControlsVisibility();
+    applyTransform();
+  });
       } else {
         startLandingDemo();
       }
@@ -1068,6 +1199,44 @@ function bindEvents() {
     });
   });
 
+  if (el.zoomRange) {
+    el.zoomRange.addEventListener('input', () => {
+      const pct = Number.parseFloat(el.zoomRange.value) || 100;
+      setZoom(pct / 100);
+    });
+  }
+
+  if (el.zoomOutBtn) {
+    el.zoomOutBtn.addEventListener('click', () => {
+      setZoom(state.zoom - 0.1);
+    });
+  }
+
+  if (el.zoomInBtn) {
+    el.zoomInBtn.addEventListener('click', () => {
+      setZoom(state.zoom + 0.1);
+    });
+  }
+
+  if (el.zoomResetBtn) {
+    el.zoomResetBtn.addEventListener('click', () => {
+      state.cropX = 50;
+      state.cropY = 50;
+      setZoom(1);
+      applyCropPosition();
+    });
+  }
+
+  if (el.statusToastClose) {
+    el.statusToastClose.addEventListener('click', hideStatusToast);
+  }
+
+  window.addEventListener('resize', () => {
+    if (state.visualFile) {
+      applyTransform();
+    }
+  });
+
   el.cropPresetBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       state.cropX = Number(btn.dataset.cropX);
@@ -1086,36 +1255,75 @@ function bindEvents() {
     applyCropPosition();
   });
 
+  const activePointers = new Map();
   let dragSession = null;
+  let pinchSession = null;
+
+  const pointerDistance = () => {
+    const pts = [...activePointers.values()];
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+  };
+
   el.stickerFrame.addEventListener('pointerdown', (e) => {
-    if (state.fit !== 'cover' || !state.visualFile) return;
+    if (!state.visualFile) return;
     if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
 
-    const rect = el.stickerFrame.getBoundingClientRect();
-    const natW = el.previewVideo.videoWidth || el.previewImage.naturalWidth || state.mediaNaturalWidth || rect.width;
-    const natH = el.previewVideo.videoHeight || el.previewImage.naturalHeight || state.mediaNaturalHeight || rect.height;
-    state.mediaNaturalWidth = natW;
-    state.mediaNaturalHeight = natH;
-    const scale = Math.max(rect.width / natW, rect.height / natH);
-    const overflowX = Math.max(0, natW * scale - rect.width);
-    const overflowY = Math.max(0, natH * scale - rect.height);
+    const natW = el.previewVideo.videoWidth || el.previewImage.naturalWidth || state.mediaNaturalWidth;
+    const natH = el.previewVideo.videoHeight || el.previewImage.naturalHeight || state.mediaNaturalHeight;
+    if (natW > 0 && natH > 0) {
+      state.mediaNaturalWidth = natW;
+      state.mediaNaturalHeight = natH;
+    }
 
-    dragSession = {
-      pointerId: e.pointerId,
-      startClientX: e.clientX,
-      startClientY: e.clientY,
-      startCropX: state.cropX,
-      startCropY: state.cropY,
-      overflowX,
-      overflowY
-    };
-    el.stickerFrame.classList.add('dragging');
-    if (el.stickerFrame.setPointerCapture) {
-      el.stickerFrame.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size === 2) {
+      dragSession = null;
+      el.stickerFrame.classList.remove('dragging');
+      pinchSession = {
+        startDist: pointerDistance(),
+        startZoom: state.zoom
+      };
+      if (el.stickerFrame.setPointerCapture) {
+        try { el.stickerFrame.setPointerCapture(e.pointerId); } catch {}
+      }
+      return;
+    }
+
+    if (activePointers.size === 1) {
+      const { overflowX, overflowY } = computeMediaMetrics();
+      if (overflowX <= 1 && overflowY <= 1) return;
+
+      dragSession = {
+        pointerId: e.pointerId,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startCropX: state.cropX,
+        startCropY: state.cropY,
+        overflowX,
+        overflowY
+      };
+      el.stickerFrame.classList.add('dragging');
+      if (el.stickerFrame.setPointerCapture) {
+        try { el.stickerFrame.setPointerCapture(e.pointerId); } catch {}
+      }
     }
   });
 
   el.stickerFrame.addEventListener('pointermove', (e) => {
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    if (activePointers.size === 2 && pinchSession) {
+      const dist = pointerDistance();
+      if (pinchSession.startDist > 0 && dist > 0) {
+        setZoom(pinchSession.startZoom * (dist / pinchSession.startDist));
+      }
+      return;
+    }
+
     if (!dragSession || e.pointerId !== dragSession.pointerId) return;
     const dx = e.clientX - dragSession.startClientX;
     const dy = e.clientY - dragSession.startClientY;
@@ -1128,13 +1336,29 @@ function bindEvents() {
     applyCropPosition();
   });
 
-  const endDrag = (e) => {
-    if (!dragSession || e.pointerId !== dragSession.pointerId) return;
-    dragSession = null;
-    el.stickerFrame.classList.remove('dragging');
+  const endPointer = (e) => {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) {
+      pinchSession = null;
+    }
+    if (dragSession && e.pointerId === dragSession.pointerId) {
+      dragSession = null;
+      el.stickerFrame.classList.remove('dragging');
+    }
   };
-  el.stickerFrame.addEventListener('pointerup', endDrag);
-  el.stickerFrame.addEventListener('pointercancel', endDrag);
+  el.stickerFrame.addEventListener('pointerup', endPointer);
+  el.stickerFrame.addEventListener('pointercancel', endPointer);
+
+  el.stickerFrame.addEventListener(
+    'wheel',
+    (e) => {
+      if (!state.visualFile) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.1 : -0.1;
+      setZoom(state.zoom + delta);
+    },
+    { passive: false }
+  );
 
   el.startTimeRange.addEventListener('input', () => {
     state.startTime = Number.parseFloat(el.startTimeRange.value) || 0;
@@ -1290,6 +1514,7 @@ async function init() {
   bindEvents();
   updatePhoneBadge();
   updateClockDisplay(0);
+  updateZoomUI();
   updateCropControlsVisibility();
   applyCropPosition();
   updateStageBadges();

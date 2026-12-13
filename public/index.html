@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=10">
+  <link rel="stylesheet" href="/styles.css?v=11">
 </head>
 <body>
   <header class="topbar">
@@ -417,6 +417,21 @@
             </label>
           </div>
 
+          <div class="control-card zoom-control-card">
+            <div class="zoom-control-head">
+              <label for="zoomRange">Zoom</label>
+              <div class="zoom-control-meta">
+                <output id="zoomOut" for="zoomRange" class="mono">100%</output>
+                <button id="zoomResetBtn" type="button" class="zoom-reset-btn">Resetar</button>
+              </div>
+            </div>
+            <div class="zoom-control-row">
+              <button id="zoomOutBtn" type="button" class="zoom-step-btn" aria-label="Diminuir zoom">−</button>
+              <input id="zoomRange" type="range" min="50" max="300" step="5" value="100">
+              <button id="zoomInBtn" type="button" class="zoom-step-btn" aria-label="Aumentar zoom">+</button>
+            </div>
+          </div>
+
           <div id="cropControlsBox" class="crop-controls hidden">
             <div class="crop-controls-head">
               <strong>Ajustar posição</strong>
@@ -699,6 +714,15 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=8"></script>
+  <div id="statusToast" class="status-toast hidden" role="status" aria-live="polite" aria-atomic="true">
+    <span id="statusToastIcon" class="status-toast-icon" aria-hidden="true"></span>
+    <div class="status-toast-body">
+      <strong id="statusToastTitle">Preparando...</strong>
+      <span id="statusToastDesc">Aguarde um instante</span>
+    </div>
+    <button id="statusToastClose" type="button" class="status-toast-close" aria-label="Fechar notificação">×</button>
+  </div>
+
+  <script type="module" src="/app.js?v=9"></script>
 </body>
 </html>

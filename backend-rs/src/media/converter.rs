@@ -24,6 +24,9 @@ pub const MAX_STATIC_WEBP_BYTES: usize = 100 * 1024;
 pub const MAX_ANIMATED_WEBP_BYTES: usize = 500 * 1024;
 pub const DEFAULT_MIN_DURATION_SEC: f64 = 0.5;
 pub const DEFAULT_MAX_DURATION_SEC: f64 = 10.0;
+pub const MIN_ZOOM: f64 = 0.5;
+pub const MAX_ZOOM: f64 = 3.0;
+pub const DEFAULT_ZOOM: f64 = 1.0;
 
 const STATIC_WEBP_QUALITIES: &[u8] = &[75, 55, 35, 20];
 const ANIMATED_WEBP_LADDER: &[(u32, u8)] = &[
@@ -98,6 +101,7 @@ pub struct ConvertRequest {
     pub fit: StickerFit,
     pub crop_x: f64,
     pub crop_y: f64,
+    pub zoom: f64,
     pub pack_name: String,
     pub pack_author: String,
     pub job_dir: PathBuf,
@@ -122,6 +126,8 @@ pub struct StickerMetrics {
     pub crop_x: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub crop_y: Option<f64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zoom: Option<f64>,
 }
 
 /// Final converted sticker artifacts ready for delivery.
@@ -296,28 +302,37 @@ pub fn clamp_percent(value: f64, fallback: f64) -> f64 {
     value.clamp(0.0, 100.0)
 }
 
+pub fn clamp_zoom(value: f64) -> f64 {
+    if !value.is_finite() {
+        return DEFAULT_ZOOM;
+    }
+    value.clamp(MIN_ZOOM, MAX_ZOOM)
+}
+
 pub fn build_sticker_filter(
     fit: StickerFit,
     fps: Option<u32>,
     crop_x: f64,
     crop_y: f64,
+    zoom: f64,
 ) -> String {
     let prefix = match fps {
         Some(rate) => format!("fps={rate},"),
         None => String::new(),
     };
-    match fit {
-        StickerFit::Cover => {
-            let fx = clamp_percent(crop_x, 50.0) / 100.0;
-            let fy = clamp_percent(crop_y, 50.0) / 100.0;
-            format!(
-                "{prefix}scale={STICKER_SIZE}:{STICKER_SIZE}:force_original_aspect_ratio=increase,crop={STICKER_SIZE}:{STICKER_SIZE}:trunc((iw-ow)*{fx:.4}):trunc((ih-oh)*{fy:.4})"
-            )
-        }
-        StickerFit::Contain => format!(
-            "{prefix}format=rgba,scale={STICKER_SIZE}:{STICKER_SIZE}:force_original_aspect_ratio=decrease,pad={STICKER_SIZE}:{STICKER_SIZE}:(ow-iw)/2:(oh-ih)/2:color=0x00000000"
-        ),
-    }
+    let safe_zoom = clamp_zoom(zoom);
+    let scaled = ((STICKER_SIZE as f64) * safe_zoom)
+        .round()
+        .clamp(64.0, 2048.0) as u32;
+    let aspect_mode = match fit {
+        StickerFit::Cover => "increase",
+        StickerFit::Contain => "decrease",
+    };
+    let fx = clamp_percent(crop_x, 50.0) / 100.0;
+    let fy = clamp_percent(crop_y, 50.0) / 100.0;
+    format!(
+        "{prefix}format=rgba,scale={scaled}:{scaled}:force_original_aspect_ratio={aspect_mode},pad=max(iw\\,{STICKER_SIZE}):max(ih\\,{STICKER_SIZE}):(ow-iw)/2:(oh-ih)/2:color=0x00000000,crop={STICKER_SIZE}:{STICKER_SIZE}:trunc((iw-ow)*{fx:.4}):trunc((ih-oh)*{fy:.4})"
+    )
 }
 
 #[derive(Deserialize)]
@@ -461,6 +476,7 @@ async fn run_bin_with_timeout(
     Ok(output.stdout)
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn encode_static_webp(
     visual_path: &Path,
     out_webp_path: &Path,
@@ -468,11 +484,12 @@ async fn encode_static_webp(
     fit: StickerFit,
     crop_x: f64,
     crop_y: f64,
+    zoom: f64,
     metadata: &ExifMetadata,
 ) -> Result<Vec<u8>, AppError> {
     let visual_str = visual_path.to_string_lossy();
     let out_str = out_webp_path.to_string_lossy();
-    let filter = build_sticker_filter(fit, None, crop_x, crop_y);
+    let filter = build_sticker_filter(fit, None, crop_x, crop_y, zoom);
     let q_str = quality.to_string();
 
     run_bin(
@@ -522,13 +539,14 @@ async fn encode_animated_webp(
     fit: StickerFit,
     crop_x: f64,
     crop_y: f64,
+    zoom: f64,
     metadata: &ExifMetadata,
 ) -> Result<Vec<u8>, AppError> {
     let visual_str = visual_path.to_string_lossy();
     let out_str = out_webp_path.to_string_lossy();
     let start_str = format!("{start_sec:.3}");
     let dur_str = format!("{duration_sec:.3}");
-    let filter = build_sticker_filter(fit, Some(fps), crop_x, crop_y);
+    let filter = build_sticker_filter(fit, Some(fps), crop_x, crop_y, zoom);
     let q_str = quality.to_string();
 
     run_bin(
@@ -586,6 +604,7 @@ async fn convert_to_audio_sticker_inner(req: ConvertRequest) -> Result<Converted
     };
     let safe_crop_x = clamp_percent(req.crop_x, 50.0);
     let safe_crop_y = clamp_percent(req.crop_y, 50.0);
+    let safe_zoom = clamp_zoom(req.zoom);
     let min_dur = if req.min_duration_sec > 0.0 {
         req.min_duration_sec
     } else {
@@ -684,6 +703,7 @@ async fn convert_to_audio_sticker_inner(req: ConvertRequest) -> Result<Converted
                 req.fit,
                 safe_crop_x,
                 safe_crop_y,
+                safe_zoom,
                 &exif_meta,
             )
             .await?;
@@ -714,6 +734,7 @@ async fn convert_to_audio_sticker_inner(req: ConvertRequest) -> Result<Converted
                 req.fit,
                 safe_crop_x,
                 safe_crop_y,
+                safe_zoom,
                 &exif_meta,
             )
             .await?;
@@ -796,6 +817,7 @@ async fn convert_to_audio_sticker_inner(req: ConvertRequest) -> Result<Converted
         is_still_source: visual_meta.is_still_image,
         crop_x: (req.fit == StickerFit::Cover).then_some(safe_crop_x),
         crop_y: (req.fit == StickerFit::Cover).then_some(safe_crop_y),
+        zoom: Some(safe_zoom),
     };
 
     Ok(ConvertedSticker {
@@ -907,13 +929,44 @@ mod tests {
 
     #[test]
     fn builds_expected_sticker_filters() {
-        let contain = build_sticker_filter(StickerFit::Contain, None, 50.0, 50.0);
-        assert!(contain.contains("scale=512:512:force_original_aspect_ratio=decrease"));
-        assert!(contain.contains("pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000"));
+        let contain = build_sticker_filter(StickerFit::Contain, None, 50.0, 50.0, 1.0);
+        assert!(contain.contains("format=rgba,scale=512:512:force_original_aspect_ratio=decrease"));
+        assert!(contain.contains("pad=max(iw\\,512):max(ih\\,512):(ow-iw)/2:(oh-ih)/2:color=0x00000000"));
+        assert!(contain.contains("crop=512:512:trunc((iw-ow)*0.5000):trunc((ih-oh)*0.5000)"));
         assert!(!contain.starts_with("fps="));
 
-        let cover = build_sticker_filter(StickerFit::Cover, Some(15), 25.0, 75.0);
+        let cover = build_sticker_filter(StickerFit::Cover, Some(15), 25.0, 75.0, 1.0);
         assert!(cover.starts_with("fps=15,"));
+        assert!(cover.contains("format=rgba,scale=512:512:force_original_aspect_ratio=increase"));
+        assert!(cover.contains("pad=max(iw\\,512):max(ih\\,512):(ow-iw)/2:(oh-ih)/2:color=0x00000000"));
         assert!(cover.contains("crop=512:512:trunc((iw-ow)*0.2500):trunc((ih-oh)*0.7500)"));
+    }
+
+    #[test]
+    fn builds_zoomed_sticker_filters_and_clamps_zoom() {
+        let zoomed_out = build_sticker_filter(StickerFit::Contain, None, 50.0, 50.0, 0.5);
+        assert!(zoomed_out.contains("scale=256:256:force_original_aspect_ratio=decrease"));
+        assert!(zoomed_out.contains("pad=max(iw\\,512):max(ih\\,512):(ow-iw)/2:(oh-ih)/2:color=0x00000000"));
+
+        let default_zoom = build_sticker_filter(StickerFit::Cover, None, 50.0, 50.0, 1.0);
+        assert!(default_zoom.contains("scale=512:512:force_original_aspect_ratio=increase"));
+
+        let zoomed_in = build_sticker_filter(StickerFit::Cover, Some(12), 10.0, 90.0, 2.0);
+        assert!(zoomed_in.starts_with("fps=12,"));
+        assert!(zoomed_in.contains("scale=1024:1024:force_original_aspect_ratio=increase"));
+        assert!(zoomed_in.contains("crop=512:512:trunc((iw-ow)*0.1000):trunc((ih-oh)*0.9000)"));
+
+        // Out-of-range and non-finite zoom values are clamped safely
+        assert_eq!(clamp_zoom(0.1), MIN_ZOOM);
+        assert_eq!(clamp_zoom(5.0), MAX_ZOOM);
+        assert_eq!(clamp_zoom(f64::NAN), DEFAULT_ZOOM);
+        assert_eq!(clamp_zoom(f64::INFINITY), DEFAULT_ZOOM);
+        assert_eq!(clamp_zoom(f64::NEG_INFINITY), DEFAULT_ZOOM);
+
+        let clamped_low = build_sticker_filter(StickerFit::Contain, None, 50.0, 50.0, 0.01);
+        assert!(clamped_low.contains("scale=256:256:force_original_aspect_ratio=decrease"));
+
+        let clamped_high = build_sticker_filter(StickerFit::Cover, None, 50.0, 50.0, 99.0);
+        assert!(clamped_high.contains("scale=1536:1536:force_original_aspect_ratio=increase"));
     }
 }

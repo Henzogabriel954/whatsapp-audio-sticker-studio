@@ -119,13 +119,19 @@ export function clampPercent(value, fallback = 50) {
   return Math.max(0, Math.min(100, num));
 }
 
-export function buildStickerFilter(fit, fps, { cropX = 50, cropY = 50 } = {}) {
-  if (fit === 'cover') {
-    const fx = (clampPercent(cropX) / 100).toFixed(4);
-    const fy = (clampPercent(cropY) / 100).toFixed(4);
-    return `fps=${fps},scale=${STICKER_SIZE}:${STICKER_SIZE}:force_original_aspect_ratio=increase,crop=${STICKER_SIZE}:${STICKER_SIZE}:trunc((iw-ow)*${fx}):trunc((ih-oh)*${fy})`;
-  }
-  return `fps=${fps},format=rgba,scale=${STICKER_SIZE}:${STICKER_SIZE}:force_original_aspect_ratio=decrease,pad=${STICKER_SIZE}:${STICKER_SIZE}:(ow-iw)/2:(oh-ih)/2:color=0x00000000`;
+export function clampZoom(value, fallback = 1) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(0.5, Math.min(3.0, num));
+}
+
+export function buildStickerFilter(fit, fps, { cropX = 50, cropY = 50, zoom = 1 } = {}) {
+  const safeZoom = clampZoom(zoom);
+  const scaled = Math.max(64, Math.min(2048, Math.round(STICKER_SIZE * safeZoom)));
+  const aspectMode = fit === 'cover' ? 'increase' : 'decrease';
+  const fx = clampPercent(cropX) / 100;
+  const fy = clampPercent(cropY) / 100;
+  return `fps=${fps},format=rgba,scale=${scaled}:${scaled}:force_original_aspect_ratio=${aspectMode},pad=max(iw\\,${STICKER_SIZE}):max(ih\\,${STICKER_SIZE}):(ow-iw)/2:(oh-ih)/2:color=0x00000000,crop=${STICKER_SIZE}:${STICKER_SIZE}:trunc((iw-ow)*${fx.toFixed(4)}):trunc((ih-oh)*${fy.toFixed(4)})`;
 }
 
 async function encodeSingleWebp({
@@ -139,6 +145,7 @@ async function encodeSingleWebp({
   fit,
   cropX,
   cropY,
+  zoom,
   metadata
 }) {
   const inputArgs = isStillImage
@@ -149,7 +156,7 @@ async function encodeSingleWebp({
     '-y',
     ...inputArgs,
     '-t', duration.toFixed(3),
-    '-vf', buildStickerFilter(fit, fps, { cropX, cropY }),
+    '-vf', buildStickerFilter(fit, fps, { cropX, cropY, zoom }),
     '-vcodec', 'libwebp',
     '-lossless', '0',
     '-compression_level', '4',
@@ -183,6 +190,7 @@ export async function convertToAudioSticker({
   fit,
   cropX = 50,
   cropY = 50,
+  zoom = 1,
   packName = '',
   packAuthor = '',
   jobDir
@@ -202,6 +210,7 @@ export async function convertToAudioSticker({
   const safeAudioStart = Math.max(0, Number(audioStartTime) || 0);
   const safeCropX = clampPercent(cropX);
   const safeCropY = clampPercent(cropY);
+  const safeZoom = clampZoom(zoom);
   const safeDuration = Number(duration);
   if (
     !Number.isFinite(safeDuration) ||
@@ -291,6 +300,7 @@ export async function convertToAudioSticker({
       fit,
       cropX: safeCropX,
       cropY: safeCropY,
+      zoom: safeZoom,
       metadata
     });
 
@@ -358,6 +368,7 @@ export async function convertToAudioSticker({
       frames: webpInfo?.frames || 1,
       animated: Boolean(webpInfo?.animated ?? true),
       isStillSource: visualMeta.isStillImage,
+      zoom: safeZoom,
       ...(fit === 'cover' ? { cropX: safeCropX, cropY: safeCropY } : {})
     }
   };
