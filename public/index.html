@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=9">
+  <link rel="stylesheet" href="/styles.css?v=10">
 </head>
 <body>
   <header class="topbar">
@@ -24,7 +24,7 @@
         </div>
         <div class="brand-text">
           <span class="brand-title">HStick</span>
-          <span class="brand-subtitle">Estúdio 512×512 · WebP + Opus</span>
+          <span class="brand-subtitle">Figurinhas com áudio</span>
         </div>
       </div>
 
@@ -34,6 +34,8 @@
           <span id="statusText">Verificando serviço...</span>
         </div>
         <span id="quotaPill" class="quota-pill hidden">0/2 hoje</span>
+        <button id="planBadgeBtn" type="button" class="plan-pill hidden" title="Ver planos">Plano Grátis</button>
+        <button id="openPlansBtn" type="button" class="btn-ghost topbar-btn">Planos</button>
         <button id="openLoginBtn" type="button" class="btn-secondary topbar-btn">Entrar</button>
         <button id="openRegisterBtn" type="button" class="btn-primary topbar-btn">Criar conta</button>
         <div id="accountPill" class="account-pill hidden">
@@ -63,15 +65,14 @@
               <path d="M18 5v13"/>
               <path d="M22 10v3"/>
             </svg>
-            Sincronização WebP + Opus
+            Figurinhas com áudio no WhatsApp
           </span>
-          <span class="hero-spec mono">512×512 · &lt;500 KB</span>
         </div>
 
-        <h1>Figurinhas animadas com áudio direto no seu WhatsApp</h1>
+        <h1>Crie figurinhas com som e receba direto no seu WhatsApp</h1>
 
         <p class="landing-lead">
-          Recorte vídeos, GIFs ou imagens em 1:1 com prévia sincronizada ao vivo, mantenha o áudio original ou combine um arquivo MP3, WAV ou OGG separado e receba pronto no seu número verificado.
+          Escolha um vídeo, GIF ou foto, recorte o melhor trecho, use o áudio original ou coloque o som que quiser e receba pronto no seu WhatsApp.
         </p>
 
         <div class="landing-cta">
@@ -90,7 +91,7 @@
         </div>
 
         <p class="landing-note">
-          Confirmação rápida no seu WhatsApp para liberar o estúdio. Cota diária de <strong id="landingDailyLimit" class="mono">2</strong> figurinhas enviadas exclusivamente para o número da sua conta.
+          Confirmação rápida no WhatsApp para liberar o estúdio. Comece grátis com <strong id="landingDailyLimit">2</strong> figurinhas por dia.
         </p>
       </div>
 
@@ -107,17 +108,17 @@
               </span>
               <div>
                 <strong>HStick Bot</strong>
-                <span>Entrega verificada no WhatsApp</span>
+                <span>Envio direto no seu número</span>
               </div>
             </div>
-            <span class="demo-live-badge mono">512×512</span>
+            <span class="demo-live-badge">Com som</span>
           </div>
 
           <div class="demo-chat-body">
             <div class="demo-sticker-bubble" id="demoStageCard">
               <div class="demo-sticker-frame">
                 <div class="demo-sticker-grid" aria-hidden="true"></div>
-                <div class="demo-sticker-corner mono">1:1 · WebP</div>
+                <div class="demo-sticker-corner">Prévia</div>
                 <button id="demoPlayBtn" type="button" class="demo-play-btn" aria-pressed="true" aria-label="Alternar demonstração de áudio">
                   <svg id="demoPlayIcon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <rect x="6" y="4" width="4" height="16" rx="1"/>
@@ -136,7 +137,7 @@
                   <div class="demo-progress-bar" id="demoProgressBar"></div>
                 </div>
                 <div class="demo-sticker-meta">
-                  <span>Áudio Opus sincronizado</span>
+                  <span>Som sincronizado</span>
                   <span id="demoClock" class="mono">0.0s / 5.0s</span>
                 </div>
               </div>
@@ -170,8 +171,8 @@
             </svg>
           </span>
         </div>
-        <h2>Suba mídia e áudio</h2>
-        <p>Envie um vídeo, GIF ou imagem e escolha entre o som original ou um arquivo MP3, WAV ou OGG separado.</p>
+        <h2>Escolha a mídia e o som</h2>
+        <p>Envie um vídeo, GIF ou imagem e use o som original ou um arquivo de áudio separado.</p>
       </article>
 
       <article class="feature-card">
@@ -184,8 +185,8 @@
             </svg>
           </span>
         </div>
-        <h2>Ajuste o loop e o recorte 1:1</h2>
-        <p>Defina o segundo exato de início, a duração do loop e arraste o enquadramento direto na prévia ao vivo.</p>
+        <h2>Ajuste o tempo e o enquadramento</h2>
+        <p>Escolha onde começa, quanto tempo dura e arraste a imagem direto na prévia.</p>
       </article>
 
       <article class="feature-card">
@@ -199,8 +200,44 @@
           </span>
         </div>
         <h2>Receba no seu WhatsApp</h2>
-        <p>Conversão automática em WebP animado (&lt;500 KB) + Opus entregue apenas no número confirmado da sua conta.</p>
+        <p>Em poucos segundos sua figurinha com áudio chega pronta direto no seu número.</p>
       </article>
+    </section>
+
+    <section id="landingPlans" class="landing-plans" aria-label="Planos">
+      <div class="plans-header">
+        <h2>Planos simples para criar sem complicação</h2>
+      </div>
+      <div class="plans-grid">
+        <article class="plan-card active">
+          <div class="plan-card-head">
+            <h3>Grátis</h3>
+            <span class="plan-badge">Disponível agora</span>
+          </div>
+          <p class="plan-desc">Ideal para começar e testar o estúdio</p>
+          <ul class="plan-list">
+            <li>2 figurinhas com áudio por dia</li>
+            <li>Áudio do vídeo ou arquivo separado</li>
+            <li>Prévia ao vivo e recorte fácil</li>
+            <li>Envio direto no seu WhatsApp</li>
+          </ul>
+          <button id="landingPlanFreeBtn" type="button" class="btn-primary plan-cta">Começar grátis</button>
+        </article>
+
+        <article class="plan-card pro">
+          <div class="plan-card-head">
+            <h3>Pro</h3>
+            <span class="plan-badge soon">Em breve</span>
+          </div>
+          <p class="plan-desc">Para quem cria figurinhas todos os dias</p>
+          <ul class="plan-list">
+            <li>Mais figurinhas por dia</li>
+            <li>Prioridade na criação</li>
+            <li>Novos recursos exclusivos do estúdio</li>
+          </ul>
+          <button id="landingPlanProBtn" type="button" class="btn-secondary plan-cta">Ver detalhes</button>
+        </article>
+      </div>
     </section>
   </section>
 
@@ -215,9 +252,8 @@
                   <rect x="2" y="4" width="20" height="16" rx="2"/>
                   <path d="m10 9 5 3-5 3V9Z"/>
                 </svg>
-                Mídia visual
+                Vídeo, GIF ou imagem
               </label>
-              <span class="field-hint mono">MP4 · GIF · IMG</span>
             </div>
 
             <label id="visualDropzone" class="dropzone" for="visualInput">
@@ -230,8 +266,8 @@
                     <line x1="12" y1="3" x2="12" y2="15"/>
                   </svg>
                 </span>
-                <strong>Arraste ou clique para enviar</strong>
-                <span>Vídeo, GIF, PNG, JPG ou WebP · até <span id="maxUploadLabel" class="mono">25</span> MB</span>
+                <strong>Arraste ou toque para escolher</strong>
+                <span>Vídeo, GIF ou foto · até <span id="maxUploadLabel">25</span> MB</span>
               </div>
               <div id="visualSelected" class="file-chip hidden">
                 <div class="file-chip-icon" aria-hidden="true">
@@ -257,9 +293,8 @@
                   <circle cx="6" cy="18" r="3"/>
                   <circle cx="18" cy="16" r="3"/>
                 </svg>
-                Faixa de áudio
+                Som da figurinha
               </span>
-              <span class="field-hint mono">MP3 · WAV · OGG</span>
             </div>
 
             <div class="segmented" role="radiogroup" aria-label="Origem do áudio">
@@ -280,8 +315,8 @@
                 <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
               </svg>
               <div>
-                <strong>Usando o som original do vídeo</strong>
-                <span>Troque para "Áudio separado" se quiser enviar um MP3, WAV ou OGG.</span>
+                <strong>Usando o som do vídeo</strong>
+                <span>Mude para "Áudio separado" se quiser escolher outro som.</span>
               </div>
             </div>
 
@@ -299,8 +334,8 @@
                       <path d="M22 10v3"/>
                     </svg>
                   </span>
-                  <strong>Selecionar ou arrastar áudio</strong>
-                  <span>MP3, WAV, OGG, Opus ou M4A</span>
+                  <strong>Escolher arquivo de áudio</strong>
+                  <span>Áudio do seu celular ou computador</span>
                 </div>
                 <div id="audioSelected" class="file-chip hidden">
                   <div class="file-chip-icon amber" aria-hidden="true">
@@ -332,9 +367,9 @@
                 <circle cx="12" cy="12" r="10"/>
                 <polyline points="12 6 12 12 16 14"/>
               </svg>
-              Tempo, corte e enquadramento
+              Tempo e enquadramento
             </span>
-            <span class="field-hint">Sincronizado em tempo real na prévia</span>
+            <span class="field-hint">Atualiza na hora na prévia</span>
           </div>
 
           <div class="controls-grid">
@@ -363,29 +398,29 @@
             </div>
           </div>
 
-          <div class="fit-selector" role="radiogroup" aria-label="Enquadramento 512x512">
+          <div class="fit-selector" role="radiogroup" aria-label="Enquadramento da figurinha">
             <label class="fit-card">
               <input type="radio" name="fit" value="contain" checked>
               <span class="fit-thumb fit-contain" aria-hidden="true"><span></span></span>
               <span>
                 <strong>Inteiro</strong>
-                <small>Mantém proporção com fundo transparente</small>
+                <small>Mostra tudo sem cortar</small>
               </span>
             </label>
             <label class="fit-card">
               <input type="radio" name="fit" value="cover">
               <span class="fit-thumb fit-cover" aria-hidden="true"><span></span></span>
               <span>
-                <strong>Preenchido 1:1</strong>
-                <small>Preenche todo o quadrado 512×512</small>
+                <strong>Quadrado preenchido</strong>
+                <small>Preenche toda a figurinha</small>
               </span>
             </label>
           </div>
 
           <div id="cropControlsBox" class="crop-controls hidden">
             <div class="crop-controls-head">
-              <strong>Posição do recorte 1:1</strong>
-              <span>Escolha um atalho ou arraste direto na prévia</span>
+              <strong>Ajustar posição</strong>
+              <span>Use um atalho ou arraste na prévia</span>
             </div>
             <div class="crop-presets" role="group" aria-label="Atalhos de posição do recorte">
               <button type="button" class="preset-btn" data-crop-x="50" data-crop-y="0">Topo</button>
@@ -416,63 +451,22 @@
         <div class="section-divider"></div>
 
         <div class="field-group">
-          <div class="field-header">
-            <span class="field-title">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
-                <line x1="7" y1="7" x2="7.01" y2="7"/>
-              </svg>
-              Metadados do pack e destino
-            </span>
-            <span class="field-hint">Opcional (EXIF)</span>
-          </div>
-
-          <div class="exif-grid">
-            <label class="text-field">
-              <span>Nome do pack</span>
-              <input id="packNameInput" name="packName" type="text" maxlength="64" placeholder="Ex: Figurinhas HStick">
-            </label>
-            <label class="text-field">
-              <span>Autor</span>
-              <input id="packAuthorInput" name="packAuthor" type="text" maxlength="64" placeholder="Ex: Seu Nome">
-            </label>
-          </div>
-
-          <div class="destination-section">
-            <div id="authGateCard" class="auth-gate-card">
-              <div>
-                <strong>Conta verificada no WhatsApp</strong>
-                <p>
-                  Cada conta pode enviar até <strong id="defaultLimitLabel" class="mono">2</strong> figurinhas por dia exclusivamente para o próprio número confirmado.
-                </p>
-              </div>
-              <button id="openAuthInlineBtn" type="button" class="btn-secondary">Entrar ou criar conta</button>
+          <details class="optional-pack-details">
+            <summary class="optional-pack-summary">
+              <span>Personalizar nome do pacote <small>(opcional)</small></span>
+              <span class="chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div class="exif-grid">
+              <label class="text-field">
+                <span>Nome do pacote</span>
+                <input id="packNameInput" name="packName" type="text" maxlength="64" placeholder="Ex: Figurinhas HStick">
+              </label>
+              <label class="text-field">
+                <span>Autor</span>
+                <input id="packAuthorInput" name="packAuthor" type="text" maxlength="64" placeholder="Ex: Seu Nome">
+              </label>
             </div>
-
-            <div id="destinationCard" class="destination-locked-card hidden">
-              <div class="dest-info">
-                <span class="dest-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                  </svg>
-                </span>
-                <div>
-                  <strong id="lockedDestPhone" class="mono">+55 (00) 00000-0000</strong>
-                  <span id="lockedDestName">Destino travado no seu número verificado</span>
-                </div>
-              </div>
-              <span id="destQuotaBadge" class="quota-pill">0/2 hoje</span>
-            </div>
-
-            <button id="sendBtn" type="button" class="btn-primary send-cta-btn">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="22" y1="2" x2="11" y2="13"/>
-                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-              </svg>
-              <span id="sendBtnLabel">Enviar figurinha com áudio</span>
-            </button>
-          </div>
+          </details>
         </div>
       </form>
     </section>
@@ -480,8 +474,8 @@
     <aside class="panel stage-panel" aria-label="Pré-visualização sincronizada ao vivo">
       <div class="stage-header">
         <div>
-          <h2>Palco WhatsApp</h2>
-          <p>Prévia 512×512 sincronizada com o corte atual</p>
+          <h2>Prévia da figurinha</h2>
+          <p>Veja como vai ficar antes de enviar</p>
         </div>
         <div class="stage-controls">
           <button id="playPauseBtn" type="button" class="btn-icon" disabled>Reproduzir</button>
@@ -492,8 +486,7 @@
       <div class="whatsapp-canvas">
         <div class="wa-chat-header" aria-hidden="true">
           <span class="wa-chat-dot"></span>
-          <span>Conversa · Prévia ao vivo</span>
-          <span class="mono">512×512</span>
+          <span>Prévia no WhatsApp</span>
         </div>
 
         <div class="sticker-bubble">
@@ -519,25 +512,66 @@
             <div class="loop-track" aria-hidden="true">
               <div id="loopProgress" class="loop-progress"></div>
             </div>
-            <div class="bubble-meta mono">
-              <span id="loopClock">0.0s / 5.0s</span>
-              <span>WebP &lt;500 KB</span>
+            <div class="bubble-meta">
+              <span id="loopClock" class="mono">0.0s / 5.0s</span>
+              <span>Pronta para enviar</span>
             </div>
           </div>
         </div>
         <audio id="previewAudio" class="hidden"></audio>
       </div>
 
-      <div class="stage-badges" aria-label="Resumo técnico da figurinha">
-        <span class="stage-badge mono" id="stageFileBadge">Sem mídia</span>
-        <span class="stage-badge mono" id="stageDurationBadge">Loop 5.0s</span>
-        <span class="stage-badge mono" id="stageAudioBadge">Áudio do vídeo</span>
+      <div class="stage-badges" aria-label="Resumo da figurinha">
+        <span class="stage-badge" id="stageFileBadge">Sem mídia</span>
+        <span class="stage-badge" id="stageDurationBadge">Loop 5.0s</span>
+        <span class="stage-badge" id="stageAudioBadge">Áudio do vídeo</span>
+      </div>
+
+      <div class="destination-section">
+        <div id="authGateCard" class="auth-gate-card">
+          <div>
+            <strong>Conta verificada no WhatsApp</strong>
+            <p>
+              Cada conta pode enviar até <strong id="defaultLimitLabel" class="mono">2</strong> figurinhas por dia exclusivamente para o próprio número confirmado.
+            </p>
+          </div>
+          <button id="openAuthInlineBtn" type="button" class="btn-secondary">Entrar ou criar conta</button>
+        </div>
+
+        <div id="destinationCard" class="destination-locked-card hidden">
+          <div class="dest-info">
+            <span class="dest-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+            </span>
+            <div>
+              <strong id="lockedDestPhone" class="mono">+55 (00) 00000-0000</strong>
+              <span id="lockedDestName">Destino travado no seu número verificado</span>
+            </div>
+          </div>
+          <span id="destQuotaBadge" class="quota-pill">0/2 hoje</span>
+        </div>
+
+        <div id="quotaUpgradeBanner" class="quota-upgrade-banner hidden">
+          <span>Quer criar mais figurinhas hoje?</span>
+          <button id="openPlansFromQuotaBtn" type="button" class="link-btn">Conhecer plano Pro</button>
+        </div>
+
+        <button id="sendBtn" type="button" class="btn-primary send-cta-btn">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+          <span id="sendBtnLabel">Enviar figurinha</span>
+        </button>
       </div>
 
       <div id="feedbackBox" class="feedback hidden" role="status" aria-live="polite"></div>
 
       <p class="mobile-note">
-        <strong>Dica:</strong> o WhatsApp Web nem sempre reproduz som em figurinhas. Valide abrindo a figurinha recebida no app mobile (Android ou iOS).
+        <strong>Dica:</strong> para ouvir o som da figurinha, abra no aplicativo do WhatsApp no celular.
       </p>
     </aside>
   </main>
@@ -615,6 +649,56 @@
     </div>
   </div>
 
-  <script type="module" src="/app.js?v=7"></script>
+  <!-- Modal Planos -->
+  <div id="plansModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="plansModalTitle">
+    <div class="modal-backdrop" id="plansBackdrop"></div>
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h3 id="plansModalTitle">Planos HStick</h3>
+        <button id="closePlansBtn" type="button" class="close-btn" aria-label="Fechar modal">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <p id="plansCurrentNote" class="modal-desc">
+        Você está no <strong>Plano Grátis</strong>. Planos pagos com mais figurinhas por dia chegam em breve.
+      </p>
+
+      <div class="plans-grid compact">
+        <article class="plan-card active">
+          <div class="plan-card-head">
+            <h4>Grátis</h4>
+            <span id="plansFreeStatus" class="plan-badge">Seu plano atual</span>
+          </div>
+          <p class="plan-desc">Ideal para começar e testar o estúdio</p>
+          <ul class="plan-list">
+            <li>2 figurinhas com áudio por dia</li>
+            <li>Áudio do vídeo ou arquivo separado</li>
+            <li>Prévia ao vivo e recorte fácil</li>
+            <li>Envio direto no seu WhatsApp</li>
+          </ul>
+        </article>
+
+        <article class="plan-card pro">
+          <div class="plan-card-head">
+            <h4>Pro</h4>
+            <span class="plan-badge soon">Em breve</span>
+          </div>
+          <p class="plan-desc">Para quem cria figurinhas todos os dias</p>
+          <ul class="plan-list">
+            <li>Mais figurinhas por dia</li>
+            <li>Prioridade na criação</li>
+            <li>Novos recursos exclusivos do estúdio</li>
+          </ul>
+          <p class="plan-desc">Assinaturas estarão disponíveis em breve</p>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js?v=8"></script>
 </body>
 </html>

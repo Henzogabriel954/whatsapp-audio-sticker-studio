@@ -45,10 +45,14 @@ const el = {
   waStatusBadge: document.getElementById('waStatusBadge'),
   statusText: document.getElementById('statusText'),
   quotaPill: document.getElementById('quotaPill'),
+  openPlansBtn: document.getElementById('openPlansBtn'),
+  planBadgeBtn: document.getElementById('planBadgeBtn'),
   openLoginBtn: document.getElementById('openLoginBtn'),
   openRegisterBtn: document.getElementById('openRegisterBtn'),
   heroLoginBtn: document.getElementById('heroLoginBtn'),
   heroRegisterBtn: document.getElementById('heroRegisterBtn'),
+  landingPlanFreeBtn: document.getElementById('landingPlanFreeBtn'),
+  landingPlanProBtn: document.getElementById('landingPlanProBtn'),
   landingView: document.getElementById('landingView'),
   studioView: document.getElementById('studioView'),
   landingDailyLimit: document.getElementById('landingDailyLimit'),
@@ -117,9 +121,15 @@ const el = {
   lockedDestPhone: document.getElementById('lockedDestPhone'),
   lockedDestName: document.getElementById('lockedDestName'),
   destQuotaBadge: document.getElementById('destQuotaBadge'),
+  quotaUpgradeBanner: document.getElementById('quotaUpgradeBanner'),
+  openPlansFromQuotaBtn: document.getElementById('openPlansFromQuotaBtn'),
   sendBtn: document.getElementById('sendBtn'),
   sendBtnLabel: document.getElementById('sendBtnLabel'),
   feedbackBox: document.getElementById('feedbackBox'),
+  plansModal: document.getElementById('plansModal'),
+  plansBackdrop: document.getElementById('plansBackdrop'),
+  closePlansBtn: document.getElementById('closePlansBtn'),
+  plansCurrentNote: document.getElementById('plansCurrentNote'),
   authModal: document.getElementById('authModal'),
   authBackdrop: document.getElementById('authBackdrop'),
   closeAuthBtn: document.getElementById('closeAuthBtn'),
@@ -198,8 +208,8 @@ function formatApiError(err, fallback) {
   }
   if (err?.status === 503 || err?.code === 'QUEUE_FULL') {
     return wait
-      ? `A fila de conversão está cheia no momento. Tente novamente em ${wait}.`
-      : (err.message || 'A fila de conversão está cheia no momento. Tente novamente em instantes.');
+      ? `Muitas figurinhas sendo geradas agora. Tente novamente em ${wait}.`
+      : (err.message || 'Muitas figurinhas sendo geradas agora. Tente novamente em instantes.');
   }
   return err?.message || fallback;
 }
@@ -209,20 +219,17 @@ function updateStageBadges() {
     if (!state.visualFile) {
       el.stageFileBadge.textContent = 'Sem mídia';
     } else {
-      const kindLabel = state.visualKind === 'video' ? 'Vídeo' : 'Imagem/GIF';
-      el.stageFileBadge.textContent = `${kindLabel} · ${formatBytes(state.visualFile.size)}`;
+      el.stageFileBadge.textContent = state.visualKind === 'video' ? 'Vídeo' : 'Imagem ou GIF';
     }
   }
   if (el.stageDurationBadge) {
-    el.stageDurationBadge.textContent = `Loop ${state.duration.toFixed(1)}s`;
+    el.stageDurationBadge.textContent = `Duração ${state.duration.toFixed(1)}s`;
   }
   if (el.stageAudioBadge) {
     if (state.audioSource === 'upload') {
-      el.stageAudioBadge.textContent = state.audioFile
-        ? `Áudio · ${formatBytes(state.audioFile.size)}`
-        : 'Áudio pendente';
+      el.stageAudioBadge.textContent = state.audioFile ? 'Áudio separado' : 'Escolha um áudio';
     } else {
-      el.stageAudioBadge.textContent = 'Áudio do vídeo';
+      el.stageAudioBadge.textContent = 'Som do vídeo';
     }
   }
 }
@@ -641,11 +648,46 @@ function updateStatusPill(status) {
   el.waStatusBadge.dataset.phase = state.whatsapp.phase || 'connecting';
 
   if (state.whatsapp.connected) {
-    el.statusText.textContent = 'WhatsApp ativo';
+    el.statusText.textContent = 'WhatsApp online';
   } else if (state.whatsapp.phase === 'qr' || state.whatsapp.phase === 'qr_expired') {
-    el.statusText.textContent = 'Bot offline (QR pendente)';
+    el.statusText.textContent = 'Serviço indisponível';
   } else {
-    el.statusText.textContent = 'Conectando WhatsApp...';
+    el.statusText.textContent = 'Conectando...';
+  }
+}
+
+function updatePlansUI() {
+  const loggedIn = Boolean(state.account);
+  if (el.openPlansBtn) {
+    el.openPlansBtn.classList.toggle('hidden', loggedIn);
+  }
+  if (el.planBadgeBtn) {
+    el.planBadgeBtn.classList.toggle('hidden', !loggedIn);
+  }
+
+  if (!loggedIn) {
+    if (el.quotaUpgradeBanner) {
+      el.quotaUpgradeBanner.classList.add('hidden');
+    }
+    if (el.plansCurrentNote) {
+      el.plansCurrentNote.textContent = `Comece no Plano Grátis com ${state.limits.defaultDailyLimit} figurinhas por dia. O Plano Pro chega em breve.`;
+    }
+    return;
+  }
+
+  const { used, limit, remaining } = state.account.quota;
+  const isPro = limit > state.limits.defaultDailyLimit;
+  const planName = isPro ? 'Plano Pro' : 'Plano Grátis';
+
+  if (el.planBadgeBtn) {
+    el.planBadgeBtn.textContent = planName;
+    el.planBadgeBtn.dataset.plan = isPro ? 'pro' : 'free';
+  }
+  if (el.quotaUpgradeBanner) {
+    el.quotaUpgradeBanner.classList.toggle('hidden', remaining > 0);
+  }
+  if (el.plansCurrentNote) {
+    el.plansCurrentNote.textContent = `Você está no ${planName} (${used}/${limit} hoje). Planos pagos com mais figurinhas chegam em breve.`;
   }
 }
 
@@ -661,6 +703,7 @@ function updateAccountUI(account) {
   el.quotaPill.classList.toggle('hidden', !loggedIn);
   el.authGateCard.classList.toggle('hidden', loggedIn);
   el.destinationCard.classList.toggle('hidden', !loggedIn);
+  updatePlansUI();
 
   if (!loggedIn) {
     if (state.playing) {
@@ -669,7 +712,7 @@ function updateAccountUI(account) {
     if (state.demoPlaying && !state.demoRafId) {
       startLandingDemo();
     }
-    setSendButtonLabel('Enviar figurinha com áudio');
+    setSendButtonLabel('Enviar figurinha');
     el.sendBtn.disabled = false;
     return;
   }
@@ -682,15 +725,15 @@ function updateAccountUI(account) {
   el.quotaPill.classList.toggle('exhausted', remaining <= 0);
 
   el.lockedDestPhone.textContent = state.account.formattedPhone;
-  el.lockedDestName.textContent = `${state.account.name} · figurinhas enviadas somente para este número`;
+  el.lockedDestName.textContent = `${state.account.name} · envio direto para o seu WhatsApp`;
   el.destQuotaBadge.textContent = `${used}/${limit} hoje`;
   el.destQuotaBadge.classList.toggle('exhausted', remaining <= 0);
 
   if (remaining <= 0) {
-    setSendButtonLabel(`Limite diário atingido (${used}/${limit})`);
+    setSendButtonLabel('Limite de hoje atingido');
     el.sendBtn.disabled = true;
   } else {
-    setSendButtonLabel(`Enviar figurinha com áudio (${remaining} restante${remaining === 1 ? '' : 's'})`);
+    setSendButtonLabel(`Enviar figurinha (${remaining} restante${remaining === 1 ? '' : 's'})`);
     el.sendBtn.disabled = false;
   }
 }
@@ -727,11 +770,16 @@ async function loadPublicConfig() {
     };
     el.durationRange.min = String(cfg.minDurationSec);
     el.durationRange.max = String(cfg.maxDurationSec);
-    el.maxUploadLabel.textContent = String(cfg.maxUploadMb);
-    el.defaultLimitLabel.textContent = String(cfg.defaultDailyLimit);
+    if (el.maxUploadLabel) {
+      el.maxUploadLabel.textContent = String(cfg.maxUploadMb);
+    }
+    if (el.defaultLimitLabel) {
+      el.defaultLimitLabel.textContent = String(cfg.defaultDailyLimit);
+    }
     if (el.landingDailyLimit) {
       el.landingDailyLimit.textContent = String(cfg.defaultDailyLimit);
     }
+    updatePlansUI();
   } catch {
     // keep defaults
   }
@@ -893,6 +941,17 @@ function closeAuthModal() {
   el.authModal.classList.add('hidden');
 }
 
+function openPlansModal() {
+  if (!el.plansModal) return;
+  updatePlansUI();
+  el.plansModal.classList.remove('hidden');
+}
+
+function closePlansModal() {
+  if (!el.plansModal) return;
+  el.plansModal.classList.add('hidden');
+}
+
 function startPolling() {
   if (statusPollTimer) clearInterval(statusPollTimer);
   refreshSessionAndStatus();
@@ -908,16 +967,16 @@ async function handleSend() {
   if (state.account.quota.remaining <= 0) {
     setFeedback(
       'err',
-      `Você já usou ${state.account.quota.used}/${state.account.quota.limit} figurinhas hoje. Volte amanhã após a meia-noite.`
+      'Você já usou todas as suas figurinhas de hoje. Volte amanhã ou conheça o plano Pro.'
     );
     return;
   }
   if (!state.visualFile) {
-    setFeedback('err', 'Envie primeiro um vídeo, GIF ou imagem.');
+    setFeedback('err', 'Escolha primeiro um vídeo, GIF ou imagem.');
     return;
   }
   if (state.audioSource === 'upload' && !state.audioFile) {
-    setFeedback('err', 'Selecione o arquivo de áudio (MP3, WAV ou OGG) para combinar com a mídia.');
+    setFeedback('err', 'Escolha o arquivo de áudio para colocar na figurinha.');
     return;
   }
 
@@ -937,17 +996,14 @@ async function handleSend() {
   formData.append('packAuthor', el.packAuthorInput.value.trim());
 
   el.sendBtn.disabled = true;
-  setSendButtonLabel('Convertendo e enviando...');
-  setFeedback('info', 'Convertendo WebP (< 500 KB) + OGG Opus sincronizado e enviando para o WhatsApp...');
+  setSendButtonLabel('Gerando figurinha...');
+  setFeedback('info', 'Gerando figurinha e enviando para o seu WhatsApp...');
 
   try {
     const res = await fetchJson('/api/send-audio-sticker', {
       method: 'POST',
       body: formData
     });
-    const m = res.metrics;
-    const kb = (m.webpBytes / 1024).toFixed(1);
-    const oggKb = (m.oggBytes / 1024).toFixed(1);
     if (res.account) {
       updateAccountUI(res.account);
     } else {
@@ -955,7 +1011,7 @@ async function handleSend() {
     }
     setFeedback(
       'ok',
-      `Audio Sticker enviado para ${res.recipientPhone}! (${kb} KB WebP @ ${m.fps} fps q=${m.quality} · ${oggKb} KB OGG · ${m.durationMs} ms). Confira no app mobile.`
+      'Figurinha enviada no seu WhatsApp! Abra no celular para ouvir o áudio.'
     );
   } catch (err) {
     if (err.status === 401) {
@@ -966,13 +1022,15 @@ async function handleSend() {
     }
     setFeedback('err', formatApiError(err, 'Erro ao gerar ou enviar a figurinha.'));
   } finally {
-    el.sendBtn.disabled = Boolean(state.account && state.account.quota.remaining <= 0);
-    if (!state.account || state.account.quota.remaining > 0) {
-      setSendButtonLabel(
-        state.account
-          ? `Enviar figurinha com áudio (${state.account.quota.remaining} restante${state.account.quota.remaining === 1 ? '' : 's'})`
-          : 'Enviar figurinha com áudio'
-      );
+    const exhausted = Boolean(state.account && state.account.quota.remaining <= 0);
+    el.sendBtn.disabled = exhausted;
+    if (exhausted) {
+      setSendButtonLabel('Limite de hoje atingido');
+    } else if (state.account) {
+      const rem = state.account.quota.remaining;
+      setSendButtonLabel(`Enviar figurinha (${rem} restante${rem === 1 ? '' : 's'})`);
+    } else {
+      setSendButtonLabel('Enviar figurinha');
     }
   }
 }
@@ -1129,9 +1187,29 @@ function bindEvents() {
   el.tabRegisterBtn.addEventListener('click', () => setAuthTab('register'));
   el.regPhoneInput.addEventListener('input', updatePhoneBadge);
 
+  if (el.openPlansBtn) el.openPlansBtn.addEventListener('click', openPlansModal);
+  if (el.planBadgeBtn) el.planBadgeBtn.addEventListener('click', openPlansModal);
+  if (el.openPlansFromQuotaBtn) el.openPlansFromQuotaBtn.addEventListener('click', openPlansModal);
+  if (el.landingPlanProBtn) el.landingPlanProBtn.addEventListener('click', openPlansModal);
+  if (el.landingPlanFreeBtn) {
+    el.landingPlanFreeBtn.addEventListener('click', () => {
+      if (state.account) {
+        closePlansModal();
+      } else {
+        openAuthModal('register');
+      }
+    });
+  }
+  if (el.closePlansBtn) el.closePlansBtn.addEventListener('click', closePlansModal);
+  if (el.plansBackdrop) el.plansBackdrop.addEventListener('click', closePlansModal);
+
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !el.authModal.classList.contains('hidden')) {
+    if (e.key !== 'Escape') return;
+    if (!el.authModal.classList.contains('hidden')) {
       closeAuthModal();
+    }
+    if (el.plansModal && !el.plansModal.classList.contains('hidden')) {
+      closePlansModal();
     }
   });
 
@@ -1159,7 +1237,7 @@ function bindEvents() {
       el.loginPasswordInput.value = '';
       updateAccountUI(res.account);
       closeAuthModal();
-      setFeedback('ok', `Bem-vindo(a), ${res.account.name}! Destino travado em ${res.account.formattedPhone}.`);
+      setFeedback('ok', `Bem-vindo(a), ${res.account.name}! Suas figurinhas serão enviadas para ${res.account.formattedPhone}.`);
     } catch (err) {
       el.loginError.textContent = formatApiError(err, 'Falha no login.');
       el.loginError.classList.remove('hidden');
@@ -1215,6 +1293,7 @@ async function init() {
   updateCropControlsVisibility();
   applyCropPosition();
   updateStageBadges();
+  updatePlansUI();
   startLandingDemo();
 
   try {
